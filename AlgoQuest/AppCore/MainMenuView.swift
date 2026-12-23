@@ -37,7 +37,10 @@ struct MainMenuView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background { PixelBackdrop() }
         .alert("Start over?", isPresented: $confirmsReset) {
-            Button("Erase my stars", role: .destructive) { progress.reset() }
+            Button("Erase my stars", role: .destructive) {
+                progress.reset()
+                SeenIntros().clear()
+            }
             Button("Cancel", role: .cancel) {}
         }
     }

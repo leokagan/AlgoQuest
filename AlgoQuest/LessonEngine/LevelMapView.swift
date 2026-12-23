@@ -33,6 +33,12 @@ struct LevelMapView: View {
                 worldBanner(world)
                 Text(world.title).font(.system(.title3, design: .monospaced, weight: .heavy))
                 Text(world.topic).font(.subheadline).foregroundStyle(.secondary)
+                if let first = LevelCatalog.levels(in: world).first, progress.isUnlocked(first) {
+                    NavigationLink(value: AppRoute.intro(world)) {
+                        Label("Watch intro", systemImage: "play.rectangle.fill").font(.subheadline.bold())
+                    }
+                    .accessibilityIdentifier("intro-\(world.rawValue)")
+                }
                 ForEach(LevelCatalog.levels(in: world)) { level in
                     card(level)
                 }
