@@ -68,6 +68,7 @@ final class PlatformScene: SKScene {
 
     override func didFinishUpdate() {
         super.didFinishUpdate()
+        keepBubbleOnScreen()
         func moves(_ node: SKNode) -> Bool { node.hasActions() || node.children.contains(where: moves) }
         idleFrames = moves(self) ? 0 : idleFrames + 1
         // A few still frames first, so the last change is on screen.
@@ -379,11 +380,13 @@ final class PlatformScene: SKScene {
     private func receive(_ value: String) {
         guard !reduceMotion else { return say("Got it!") }
         let drop = tag(String(value.prefix(12)))
-        drop.position = CGPoint(x: robot.position.x, y: size.height)
+        // Near the left edge a long value would be cut off.
+        let x = max(robot.position.x, drop.frame.width / 2 + 2)
+        drop.position = CGPoint(x: x, y: size.height)
         reactions.addChild(drop)
         drop.run(.sequence([
             .group([
-                .move(to: CGPoint(x: robot.position.x, y: robot.position.y + unit * 0.6), duration: 0.3),
+                .move(to: CGPoint(x: x, y: robot.position.y + unit * 0.6), duration: 0.3),
                 .sequence([.wait(forDuration: 0.2), .scale(to: 0.3, duration: 0.1)])
             ]),
             .run { [weak self] in self?.say("Got it!") },
@@ -408,12 +411,21 @@ final class PlatformScene: SKScene {
         return box
     }
 
+    /// The bubble sits over Bolt, but moves aside where the edge of the screen would cut it off.
+    private func keepBubbleOnScreen() {
+        guard let bubble else { return }
+        let half = bubble.frame.width / 2 + 2
+        bubble.position.x = min(max(robot.position.x, half), max(half, size.width - half)) - robot.position.x
+    }
+
     private func say(_ text: String) {
         bubble?.removeFromParent()
         let box = tag(String(text.prefix(24)))
         box.position = CGPoint(x: 0, y: unit * 1.35)
+        box.name = "bubble"
         robot.addChild(box)
         bubble = box
+        keepBubbleOnScreen()
         box.run(.sequence([.wait(forDuration: 1.6), .fadeOut(withDuration: 0.3), .removeFromParent()]))
     }
 }
