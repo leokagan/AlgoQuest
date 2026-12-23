@@ -5,7 +5,7 @@ struct PlayView: View {
     @Binding var path: [AppRoute]
     @State private var model: PlayModel
     @State private var scene: PlatformScene
-    @State private var selectedTool: BlockType?
+    @State private var drag = BlockDragSession()
     @State private var editedBlock: FlowchartBlock?
     @State private var voice = RobotVoice()
     @AppStorage(RobotVoice.enabledKey) private var isVoiceOn = true
@@ -20,16 +20,18 @@ struct PlayView: View {
     }
 
     var body: some View {
-        Group {
+        VStack(spacing: 3) {
+            topBar
             if verticalSize == .compact { phoneLayout } else { padLayout }
         }
-        .padding(.horizontal, 10)
-        .padding(.bottom, 8)
-        .background(Color(.systemGroupedBackground))
+        .background(Color(hex: PixelArt.ink))
         .overlay { winOverlay }
-        .navigationTitle("\(model.level.id). \(model.level.title)")
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar { toolbar }
+        .overlay { DragGhost(session: drag) }
+        .sensoryFeedback(.impact, trigger: drag.lifts)
+        .sensoryFeedback(.selection, trigger: drag.target) { _, new in new != nil }
+        .sensoryFeedback(.warning, trigger: drag.isOverTrash) { _, new in new }
+        .navigationTitle("\(model.level.number). \(model.level.title)")
+        .toolbar(.hidden, for: .navigationBar)
         .sheet(item: $editedBlock) { block in
             BlockEditorView(
                 block: block,
@@ -39,11 +41,13 @@ struct PlayView: View {
             )
         }
         .onAppear {
+            drag.onDrop = { drop($0) }
             model.onWorldEvent = { [scene] in scene.handle($0) }
             scene.handle(.reset(coins: model.level.cases[0].outputs.count))
             speak()
         }
         .onDisappear {
+            drag.reset()
             model.stop()
             voice.stop()
         }
@@ -53,33 +57,47 @@ struct PlayView: View {
 
     // MARK: Layouts
 
-    /// Teacher on top, toolbox left, workspace right, world below.
+    /// Teacher on top, toolbox left, workspace right, world below. Everything reaches the edges.
     private var padLayout: some View {
-        VStack(spacing: 10) {
-            teacher
-            HStack(spacing: 10) {
-                ToolboxView(tools: model.level.tools, selection: $selectedTool)
+        VStack(spacing: 3) {
+            teacher.background(Color(.secondarySystemGroupedBackground))
+            HStack(spacing: 3) {
+                toolbox
                 workspace
             }
-            worldView.frame(height: 200)
+            worldView.frame(height: 250)
         }
     }
 
     /// Phones are short, so the teacher and the world share the right side.
     private var phoneLayout: some View {
-        HStack(spacing: 8) {
-            ToolboxView(tools: model.level.tools, selection: $selectedTool)
+        HStack(spacing: 3) {
+            toolbox
             workspace
-            VStack(spacing: 8) {
+            VStack(spacing: 3) {
                 ScrollView { teacher }
-                worldView.frame(height: 120)
+                    .scrollBounceBehavior(.basedOnSize)
+                    .background(Color(.secondarySystemGroupedBackground))
+                worldView.frame(height: 150)
             }
-            .frame(width: 250)
+            .frame(width: 270)
         }
     }
 
+    private var toolbox: some View {
+        ToolboxView(model: model, session: drag, editedBlock: $editedBlock)
+    }
+
     private var workspace: some View {
-        WorkspaceView(model: model, selectedTool: $selectedTool, editedBlock: $editedBlock)
+        WorkspaceView(model: model, session: drag, editedBlock: $editedBlock)
+    }
+
+    private func drop(_ action: DropAction) {
+        switch action {
+        case .add(let type, let slot): editedBlock = model.add(type, at: slot)
+        case .move(let id, let slot): model.edit { $0.move(id, to: slot) }
+        case .delete(let id): model.edit { $0.remove(id) }
+        }
     }
 
     private var teacher: some View {
@@ -102,7 +120,6 @@ struct PlayView: View {
             Spacer(minLength: 0)
         }
         .padding(verticalSize == .compact ? 8 : 12)
-        .pixelPanel()
     }
 
     private var feedbackFirst: Bool {
@@ -117,16 +134,19 @@ struct PlayView: View {
     }
 
     private var worldView: some View {
-        SpriteView(scene: scene)
-            .pixelPanel(.clear)
-            .accessibilityLabel("Game world")
-            .overlay(alignment: .topLeading) {
-                if !model.variables.isEmpty {
-                    badge(model.variables.sorted { $0.key < $1.key }
-                        .map { "\($0.key) = \($0.value.displayText)" }.joined(separator: "   "))
-                        .accessibilityIdentifier("variables")
-                }
+        GeometryReader { area in
+            SpriteView(scene: scene)
+                .accessibilityLabel("Game world")
+                .ignoresSafeArea(edges: [.horizontal, .bottom])
+                .onChange(of: area.safeAreaInsets.trailing, initial: true) { _, inset in scene.trailingInset = inset }
+        }
+        .overlay(alignment: .topLeading) {
+            if !model.variables.isEmpty {
+                badge(model.variables.sorted { $0.key < $1.key }
+                    .map { "\($0.key) = \($0.value.displayText)" }.joined(separator: "   "))
+                    .accessibilityIdentifier("variables")
             }
+        }
     }
 
     private func badge(_ text: String) -> some View {
@@ -150,9 +170,8 @@ struct PlayView: View {
 
     // MARK: Controls
 
-    @ToolbarContentBuilder
-    private var toolbar: some ToolbarContent {
-        ToolbarItemGroup(placement: .topBarTrailing) {
+    private var topBar: some View {
+        GameBar(title: "\(model.level.number). \(model.level.title)", world: model.level.world) {
             Button("Voice", systemImage: isVoiceOn ? "speaker.wave.2.fill" : "speaker.slash.fill") { isVoiceOn.toggle() }
             Button("Undo", systemImage: "arrow.uturn.backward") { model.undo() }
                 .disabled(!model.canUndo || !model.canEdit)
@@ -165,8 +184,11 @@ struct PlayView: View {
             if model.phase == .running || model.phase == .paused {
                 Button("Stop", systemImage: "stop.fill") { model.stop() }
             }
-            Button("Run", systemImage: "play.fill") { model.run() }
-                .disabled(model.phase == .running)
+            Button { model.run() } label: {
+                Label("Run", systemImage: "play.fill").labelStyle(.titleAndIcon).padding(.horizontal, 14)
+            }
+            .buttonStyle(BarButtonStyle(fill: Color(hex: 0xC2410C), text: .white))
+            .disabled(model.phase == .running)
         }
     }
 
@@ -179,26 +201,13 @@ struct PlayView: View {
     @ViewBuilder
     private var winOverlay: some View {
         if case .won(let stars) = model.phase {
-            ZStack {
-                Color.black.opacity(0.35).ignoresSafeArea()
-                VStack(spacing: 14) {
-                    RobotFace(mood: .happy, size: 72)
-                    Text("Great job!").font(.system(.title, design: .monospaced, weight: .heavy))
-                    StarsView(count: stars, font: .largeTitle, popDelay: 1.4)
-                    HStack {
-                        Button("Map") { path = [.map] }
-                            .buttonStyle(PixelButtonStyle(fill: Color(.systemGray5), text: .primary))
-                        Button { goOn() } label: {
-                            Text(LevelCatalog.next(after: model.level) == nil ? "Finish" : "Next level")
-                                .frame(minWidth: 170, minHeight: 34)
-                        }
-                        .buttonStyle(PixelButtonStyle(fill: Color(hex: 0xC2410C)))
-                    }
-                }
-                .padding(28)
-                .pixelPanel(Color(.systemBackground))
-                Confetti(delay: 1.2).ignoresSafeArea()
-            }
+            WinView(
+                world: model.level.world,
+                stars: stars,
+                nextTitle: LevelCatalog.next(after: model.level) == nil ? "Finish" : "Next level",
+                onMap: { path = [.map] },
+                onNext: goOn
+            )
             // Let the robot reach the door first.
             .transition(.opacity.animation(.easeIn.delay(1.2)))
         }

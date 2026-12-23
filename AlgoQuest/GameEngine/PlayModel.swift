@@ -11,7 +11,7 @@ final class PlayModel {
     }
 
     let level: Level
-    private(set) var document = FlowDocument()
+    private(set) var document: FlowDocument
     private(set) var phase: Phase = .editing
     private(set) var speech: String
     private(set) var activeBlockID: UUID?
@@ -31,6 +31,7 @@ final class PlayModel {
     init(level: Level, progress: ProgressStore) {
         self.level = level
         self.progress = progress
+        document = FlowDocument(nodes: level.starter)
         speech = level.lesson
     }
 
@@ -207,7 +208,7 @@ final class PlayModel {
         default:
             break
         }
-        fail(LevelChecker.message(for: error, level: level))
+        fail(LevelChecker.message(for: error, inputCount: playedCase.inputs.count))
     }
 
     private func fail(_ message: String) {

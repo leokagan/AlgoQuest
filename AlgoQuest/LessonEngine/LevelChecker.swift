@@ -26,15 +26,14 @@ enum LevelChecker {
                     return "It works once, but not for the input \(inputs). I expected \(expected)."
                 }
             } catch {
-                return message(for: error, level: level)
+                return message(for: error, inputCount: test.inputs.count)
             }
         }
         return nil
     }
 
-    static func message(for error: Error, level: Level) -> String {
+    static func message(for error: Error, inputCount count: Int) -> String {
         if let error = error as? ExecutionError, case .inputNeeded = error.reason {
-            let count = level.cases.first?.inputs.count ?? 0
             return count == 0
                 ? "This level has no inputs. Try it without an Input block."
                 : "This level gives only \(count) input\(count == 1 ? "" : "s"). You have too many Input blocks."

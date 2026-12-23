@@ -8,6 +8,10 @@ final class PlatformScene: SKScene {
     private var coinCount = 1
     private var collected = 0
     private var hasWon = false
+    /// The part on the right that the screen's corners or camera may cover.
+    var trailingInset: CGFloat = 0 {
+        didSet { if trailingInset != oldValue { rebuild() } }
+    }
 
     private let scenery = SKNode()
     /// Distant hills, which slide as the robot moves.
@@ -69,16 +73,17 @@ final class PlatformScene: SKScene {
     // MARK: Building
 
     private var ground: CGFloat { size.height * 0.2 }
+    private var playWidth: CGFloat { size.width - trailingInset }
     private var unit: CGFloat { min(size.height * 0.24, 56) }
 
     private func platformPosition(_ index: Int) -> CGPoint {
-        let left = size.width * 0.2, right = size.width * 0.78
+        let left = playWidth * 0.2, right = playWidth * 0.78
         let share = coinCount == 1 ? 0.5 : CGFloat(index) / CGFloat(coinCount - 1)
         return CGPoint(x: left + (right - left) * share, y: ground + unit * (index.isMultiple(of: 2) ? 0.45 : 0.9))
     }
 
-    private var startPosition: CGPoint { CGPoint(x: size.width * 0.07, y: ground) }
-    private var doorPosition: CGPoint { CGPoint(x: size.width * 0.92, y: ground) }
+    private var startPosition: CGPoint { CGPoint(x: playWidth * 0.07, y: ground) }
+    private var doorPosition: CGPoint { CGPoint(x: playWidth * 0.91, y: ground) }
 
     private func rebuild() {
         guard size.width > 0, size.height > 0 else { return }

@@ -13,7 +13,9 @@ struct RootView: View {
                         LevelMapView(progress: progress)
                     case .level(let level):
                         // A new identity for each level, so nothing carries over.
-                        PlayView(level: level, progress: progress, path: $path).id(level.id)
+                        LevelScreen(level: level, progress: progress, path: $path).id(level.id)
+                    case .intro(let world):
+                        UnitIntroView(world: world) { _ = path.popLast() }
                     case .ending:
                         EndingView(progress: progress, path: $path)
                     }
