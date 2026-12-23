@@ -9,6 +9,7 @@ struct PlayView: View {
     @State private var editedBlock: FlowchartBlock?
     @State private var voice = RobotVoice()
     @State private var speaking: Task<Void, Never>?
+    @State private var showsClip = false
     @AppStorage(RobotVoice.enabledKey) private var isVoiceOn = true
     @Environment(\.verticalSizeClass) private var verticalSize
 
@@ -58,6 +59,8 @@ struct PlayView: View {
         // Undo or Redo with a second finger must not leave a drag aimed at the old chart.
         .onChange(of: model.document) { drag.reset() }
         .musicJingles(for: model.phase)
+        .conceptClip(for: model.level, isPresented: $showsClip)
+        .onChange(of: showsClip) { showsClip ? silence() : speak() }
         .onChange(of: isVoiceOn) { isVoiceOn ? speak() : silence() }
     }
 
@@ -190,6 +193,8 @@ struct PlayView: View {
                 .disabled(!model.canUndo || !model.canEdit)
             Button("Redo", systemImage: "arrow.uturn.forward") { model.redo() }
                 .disabled(!model.canRedo || !model.canEdit)
+            Button("Show me", systemImage: "play.rectangle.fill") { showsClip = true }
+                .disabled(!model.canEdit)
             Button("Hint", systemImage: "lightbulb.fill") { model.showHint() }
                 .disabled(!model.canEdit)
             Button("Step", systemImage: "forward.frame.fill") { model.step() }
@@ -207,6 +212,7 @@ struct PlayView: View {
 
     private func speak() {
         speaking?.cancel()
+        guard !showsClip else { return }
         let lines = model.spokenLines
         guard isVoiceOn else {
             AccessibilityNotification.Announcement(lines.joined(separator: " ")).post()
