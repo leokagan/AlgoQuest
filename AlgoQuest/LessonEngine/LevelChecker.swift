@@ -12,7 +12,7 @@ enum LevelChecker {
     /// Runs every case. Returns `nil` if the level is solved, or the robot's feedback if not.
     static func problem(in graph: AlgorithmGraph, for level: Level) -> String? {
         for type in level.required where !graph.blocks.contains(where: { $0.type == type }) {
-            return "Good result! Now try to solve it with \(type == .assignment ? "an" : "a") \(type.title) block."
+            return requiredLine(type)
         }
         for test in level.cases {
             do {
@@ -21,9 +21,7 @@ enum LevelChecker {
                 )
                 let output = try interpreter.run()
                 guard output.count == test.outputs.count, zip(output, test.outputs).allSatisfy(matches) else {
-                    let inputs = test.inputs.joined(separator: ", ")
-                    let expected = test.outputs.joined(separator: ", ")
-                    return "It works once, but not for the input \(inputs). I expected \(expected)."
+                    return wrongCaseLine(test)
                 }
             } catch {
                 return message(for: error, inputCount: test.inputs.count, graph: graph, level: level)
@@ -34,8 +32,24 @@ enum LevelChecker {
 
     static func message(for error: Error, inputCount count: Int, graph: AlgorithmGraph, level: Level) -> String {
         if let error = error as? ExecutionError, needsQuotes(error, in: graph, level: level) {
-            return "Text needs quote marks around it."
+            return quotesLine
         }
+        return message(for: error, inputCount: count)
+    }
+
+    static let quotesLine = "Text needs quote marks around it."
+
+    static func requiredLine(_ type: BlockType) -> String {
+        "Good result! Now try to solve it with \("AEIOU".contains(type.title.prefix(1)) ? "an" : "a") \(type.title) block."
+    }
+
+    static func wrongCaseLine(_ test: TestCase) -> String {
+        let inputs = test.inputs.joined(separator: ", ")
+        let expected = test.outputs.joined(separator: ", ")
+        return "It works once, but not for the input \(inputs). I expected \(expected)."
+    }
+
+    static func message(for error: Error, inputCount count: Int) -> String {
         if let error = error as? ExecutionError, case .inputNeeded = error.reason {
             return count == 0
                 ? "This level has no inputs. Try it without an Input block."

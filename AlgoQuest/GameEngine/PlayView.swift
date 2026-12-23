@@ -8,7 +8,6 @@ struct PlayView: View {
     @State private var drag = BlockDragSession()
     @State private var editedBlock: FlowchartBlock?
     @State private var voice = RobotVoice()
-    @State private var speaking: Task<Void, Never>?
     @State private var showsClip = false
     @AppStorage(RobotVoice.enabledKey) private var isVoiceOn = true
     @Environment(\.verticalSizeClass) private var verticalSize
@@ -53,15 +52,15 @@ struct PlayView: View {
             // The closure holds this view, and with it the session: without this every level leaks.
             drag.onDrop = nil
             model.stop()
-            silence()
+            voice.stop()
         }
         .onChange(of: model.spokenLines) { speak() }
         // Undo or Redo with a second finger must not leave a drag aimed at the old chart.
         .onChange(of: model.document) { drag.reset() }
         .musicJingles(for: model.phase)
         .conceptClip(for: model.level, isPresented: $showsClip)
-        .onChange(of: showsClip) { showsClip ? silence() : speak() }
-        .onChange(of: isVoiceOn) { isVoiceOn ? speak() : silence() }
+        .onChange(of: showsClip) { showsClip ? voice.stop() : speak() }
+        .onChange(of: isVoiceOn) { isVoiceOn ? speak() : voice.stop() }
     }
 
     // MARK: Layouts
@@ -211,26 +210,13 @@ struct PlayView: View {
     }
 
     private func speak() {
-        speaking?.cancel()
         guard !showsClip else { return }
         let lines = model.spokenLines
-        guard isVoiceOn else {
+        if isVoiceOn {
+            voice.speak(lines)
+        } else {
             AccessibilityNotification.Announcement(lines.joined(separator: " ")).post()
-            return
         }
-        speaking = Task {
-            for (index, line) in lines.enumerated() {
-                // The voice does not report when it is done, so the pause follows the length of the line.
-                if index > 0 { try? await Task.sleep(for: .seconds(0.6 + Double(lines[index - 1].count) * 0.075)) }
-                if Task.isCancelled { return }
-                voice.speak(line)
-            }
-        }
-    }
-
-    private func silence() {
-        speaking?.cancel()
-        voice.stop()
     }
 
     // MARK: Winning

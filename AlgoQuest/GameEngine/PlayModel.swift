@@ -11,11 +11,17 @@ final class PlayModel {
     }
 
     /// Said before the message about a mistake, as a line of its own.
-    static let openers = [
+    nonisolated static let openers = [
         "Ooh, a clue!", "Good try. Let's look.", "Bugs happen to all coders.", "Interesting! Let's find out why."
     ]
-    static let pieceLine = "Star piece found!"
-    static let restLine = "This is a good place to rest. Your star pieces are safe."
+    nonisolated static let pieceLine = "Star piece found!"
+    nonisolated static let restLine = "This is a good place to rest. Your star pieces are safe."
+    /// Fixed speech, listed here so that it gets a recorded clip.
+    nonisolated static let startLine = "Here I go!"
+    nonisolated static let emptyLine = "My algorithm is empty! Add a block between Start and End."
+    nonisolated static func missingLine(_ missing: Int) -> String {
+        "I reached End, but \(missing) output\(missing == 1 ? " is" : "s are") missing."
+    }
 
     let level: Level
     private(set) var document: FlowDocument
@@ -163,14 +169,14 @@ final class PlayModel {
         guard canEdit else { return false }
         resetRun()
         guard !document.nodes.isEmpty else {
-            fail("My algorithm is empty! Add a block between Start and End.", opener: Self.openers[0])
+            fail(Self.emptyLine, opener: Self.openers[0])
             return false
         }
         do {
             interpreter = try Interpreter(
                 graph: document.graph, input: QueuedInputProvider(playedCase.inputs), stepLimit: LevelChecker.stepLimit
             )
-            speech = "Here I go!"
+            speech = Self.startLine
             return true
         } catch {
             fail(with: error)
@@ -231,7 +237,7 @@ final class PlayModel {
     private func finish() {
         let missing = playedCase.outputs.count - output.count
         if missing > 0 {
-            fail("I reached End, but \(missing) output\(missing == 1 ? " is" : "s are") missing.")
+            fail(Self.missingLine(missing))
         } else if let problem = LevelChecker.problem(in: document.graph, for: level) {
             fail(problem)
         } else {

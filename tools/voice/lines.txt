@@ -1,0 +1,239 @@
+Hi! I'm Bolt. An algorithm runs from Start to End. An Output block makes me speak!	Hi! I'm Bolt. An algorithm runs from Start to End. An Output block makes me speak!
+The gate bird heard you. It knows where the star went!	The gate bird heard you. It knows where the star went!
+Drag an Output block onto the arrow.	Drag an Output block onto the arrow.
+Text needs quote marks around it.	Text needs quote marks around it.
+Write "Hello" in the Output block.	Write Hello in the Output block.
+I follow the arrows and run one block at a time. The order matters!	I follow the arrows and run one block at a time. The order matters!
+You counted my steps. Off we go!	You counted my steps. Off we go!
+You need one Output block for each number.	You need one Output block for each number.
+Numbers don't need quote marks.	Numbers don't need quote marks.
+Stack three Output blocks: 1, 2 and 3.	Stack three Output blocks: 1, 2 and 3.
+Oh no, my blocks got mixed up! I run them from top to bottom. You can drag a block to a new place.	Oh no, my blocks got mixed up! I run them from top to bottom. You can drag a block to a new place.
+My morning is right. I am ready to travel!	My morning is right. I am ready to travel!
+Press Step and watch which block runs first.	Press Step and watch which block runs first.
+One block is too high. Which thing must happen first?	One block is too high. Which thing must happen first?
+Drag the Wake up block above the Eat block.	Drag the Wake up block above the Eat block.
+I can do math! Use + to add, - to subtract, * to multiply and / to divide.	I can do math! Use plus to add, minus to subtract, star to multiply and slash to divide.
+The door opens! You found the first star piece.	The door opens! You found the first star piece.
+Let me do the math: an Output block can hold a calculation.	Let me do the math: an Output block can hold a calculation.
+The first Output block is 5 + 3, with no quote marks.	The first Output block is 5 plus 3, with no quote marks.
+The second Output block is 6 * 4.	The second Output block is 6 times 4.
+A variable is a box with a name. Declare makes the box. Assignment puts a value inside.	A variable is a box with a name. Declare makes the box. Assignment puts a value inside.
+Ten coins, safe in the box. They will help us.	Ten coins, safe in the box. They will help us.
+You need three blocks: Declare, Assignment, Output.	You need three blocks: Declare, Assignment, Output.
+In the Assignment block, the variable is coins and the value is 10.	In the Assignment block, the variable is coins and the value is 10.
+Output coins without quote marks, or I'll just say the word.	Output coins without quote marks, or I'll just say the word.
+Good result! Now try to solve it with a Declare block.	Good result! Now try to solve it with a Declare block.
+Good result! Now try to solve it with an Assignment block.	Good result! Now try to solve it with an Assignment block.
+An Input block asks for a value and keeps it in a variable. Declare the variable first!	An Input block asks for a value and keeps it in a variable. Declare the variable first!
+Double jump! We cross the valley.	Double jump! We cross the valley.
+Declare an Integer called n, then use Input n.	Declare an Integer called n, then use Input n.
+Double means times 2.	Double means times 2.
+The blocks are: Declare n, Input n, Output n * 2.	The blocks are: Declare n, Input n, Output n times 2.
+Good result! Now try to solve it with an Input block.	Good result! Now try to solve it with an Input block.
+It works once, but not for the input 4. I expected 8.	It works once, but not for the input 4. I expected 8.
+It works once, but not for the input 15. I expected 30.	It works once, but not for the input 15. I expected 30.
+A String variable holds text, like a name. The + sign can glue text together.	A String variable holds text, like a name. The plus sign can glue text together.
+Now the valley knows our names.	Now the valley knows our names.
+You need a variable for the name. Which type holds text?	You need a variable for the name. Which type holds text?
+Declare a String called name, then drag in an Input block.	Declare a String called name, then drag in an Input block.
+Output "Hi " + name. Keep the space inside the quotes.	Output Hi plus name. Keep the space inside the quotes.
+It works once, but not for the input Mia. I expected Hi Mia.	It works once, but not for the input Mia. I expected Hi Mia.
+It works once, but not for the input Leo. I expected Hi Leo.	It works once, but not for the input Leo. I expected Hi Leo.
+You can use as many variables as you like. Good names make them easy to remember.	You can use as many variables as you like. Good names make them easy to remember.
+The farmer loves the garden. You get star piece two!	The farmer loves the garden. You get star piece two!
+You need two variables, so use two Declare blocks.	You need two variables, so use two Declare blocks.
+Use two Input blocks: first width, then height.	Use two Input blocks: first width, then height.
+Finish with Output width * height.	Finish with Output width times height.
+It works once, but not for the input 6, 3. I expected 18.	It works once, but not for the input 6, 3. I expected 18.
+It works once, but not for the input 5, 10. I expected 50.	It works once, but not for the input 5, 10. I expected 50.
+An If block asks a question. I go right when it's True and left when it's False.	An If block asks a question. I go right when it's True and left when it's False.
+The bridge is down. The desert is waiting!	The bridge is down. The desert is waiting!
+Declare coins and input it before the If block.	Declare coins and input it before the If block.
+"10 or more" is written coins >= 10.	10 or more is written coins is greater than or equal to 10.
+Put Output "Open" under True and Output "Closed" under False.	Put Output Open under True and Output Closed under False.
+Good result! Now try to solve it with an If block.	Good result! Now try to solve it with an If block.
+It works once, but not for the input 12. I expected Open.	It works once, but not for the input 12. I expected Open.
+It works once, but not for the input 4. I expected Closed.	It works once, but not for the input 4. I expected Closed.
+It works once, but not for the input 10. I expected Open.	It works once, but not for the input 10. I expected Open.
+Compare with > and <. Use == to check if two things are equal.	Compare with greater than and less than. Use double equals to check if two things are equal.
+You picked the bigger one. We go that way!	You picked the bigger one. We go that way!
+Declare a and b, then input both.	Declare a and b, then input both.
+Ask the question a > b.	Ask the question a is greater than b.
+Under True output a. Under False output b.	Under True output a. Under False output b.
+It works once, but not for the input 7, 3. I expected 7.	It works once, but not for the input 7, 3. I expected 7.
+It works once, but not for the input 2, 9. I expected 9.	It works once, but not for the input 2, 9. I expected 9.
+The % sign gives the remainder. 7 % 2 is 1, because 7 is 2 + 2 + 2 and 1 is left.	The mod sign gives the remainder. 7 mod 2 is 1, because 7 is 2 plus 2 plus 2 and 1 is left.
+Even or odd, you can tell. The sand gate opens.	Even or odd, you can tell. The sand gate opens.
+An even number has no remainder when you divide it by 2.	An even number has no remainder when you divide it by 2.
+Ask the question n % 2 == 0.	Ask the question n mod 2 equals 0.
+Under True output "Even". Under False output "Odd".	Under True output Even. Under False output Odd.
+It works once, but not for the input 8. I expected Even.	It works once, but not for the input 8. I expected Even.
+It works once, but not for the input 5. I expected Odd.	It works once, but not for the input 5. I expected Odd.
+It works once, but not for the input 3. I expected Odd.	It works once, but not for the input 3. I expected Odd.
+It works once, but not for the input 12. I expected Even.	It works once, but not for the input 12. I expected Even.
+OR is True when at least one side is True. AND is True only when both sides are True.	or is True when at least one side is True. and is True only when both sides are True.
+Happy ice cream seller! They point the way.	Happy ice cream seller! They point the way.
+Run it. Can one age be under 6 and also over 60?	Run it. Can one age be under 6 and also over 60?
+Look at the word in the middle of the If question.	Look at the word in the middle of the If question.
+Change AND to OR.	Change and to or.
+It works once, but not for the input 4. I expected Free.	It works once, but not for the input 4. I expected Free.
+It works once, but not for the input 30. I expected Pay.	It works once, but not for the input 30. I expected Pay.
+It works once, but not for the input 70. I expected Free.	It works once, but not for the input 70. I expected Free.
+It works once, but not for the input 6. I expected Pay.	It works once, but not for the input 6. I expected Pay.
+It works once, but not for the input 60. I expected Pay.	It works once, but not for the input 60. I expected Pay.
+One If can check two things. Join them with AND when both must be True.	One If can check two things. Join them with and when both must be True.
+What a picnic! Under the basket is star piece three.	What a picnic! Under the basket is star piece three.
+One input is text and one is a number. Pick each type.	One input is text and one is a number. Pick each type.
+Declare a String weather and an Integer hours. Input weather first.	Declare a String weather and an Integer hours. Input weather first.
+Ask weather == "sunny" AND hours >= 2. Use small letters.	Ask weather equals sunny and hours is greater than or equal to 2. Use small letters.
+It works once, but not for the input sunny, 3. I expected Picnic.	It works once, but not for the input sunny, 3. I expected Picnic.
+It works once, but not for the input rainy, 5. I expected Home.	It works once, but not for the input rainy, 5. I expected Home.
+It works once, but not for the input sunny, 1. I expected Home.	It works once, but not for the input sunny, 1. I expected Home.
+It works once, but not for the input sunny, 2. I expected Picnic.	It works once, but not for the input sunny, 2. I expected Picnic.
+A For block counts for you. It repeats the blocks on its right side, once for each number.	A For block counts for you. It repeats the blocks on its right side, once for each number.
+Five hops over the lagoon!	Five hops over the lagoon!
+You need just one Output block, inside the loop.	You need just one Output block, inside the loop.
+Make the For block count with i from 1 to 5.	Make the For block count with i from 1 to 5.
+Inside the loop, output i.	Inside the loop, output i.
+Good result! Now try to solve it with a For block.	Good result! Now try to solve it with a For block.
+A While block repeats as long as its question is True. Something inside must change, or it never stops!	A While block repeats as long as its question is True. Something inside must change, or it never stops!
+Lift off! We fly over the water.	Lift off! We fly over the water.
+Before the loop, declare n and set it to 3.	Before the loop, declare n and set it to 3.
+Repeat while n > 0.	Repeat while n is greater than 0.
+In the loop, output n, then set n to n - 1. After the loop, output "Go!".	In the loop, output n, then set n to n minus 1. After the loop, output Go!.
+Good result! Now try to solve it with a While block.	Good result! Now try to solve it with a While block.
+A loop can build up an answer. Start a total at 0 and add to it each time.	A loop can build up an answer. Start a total at 0 and add to it each time.
+The treasure is counted. The fish cheer!	The treasure is counted. The fish cheer!
+Declare n and total. Use Input n. Set total to 0.	Declare n and total. Use Input n. Set total to 0.
+Loop with i from 1 to n.	Loop with i from 1 to n.
+In the loop, set total to total + i. After the loop, output total.	In the loop, set total to total plus i. After the loop, output total.
+It works once, but not for the input 4. I expected 10.	It works once, but not for the input 4. I expected 10.
+It works once, but not for the input 6. I expected 21.	It works once, but not for the input 6. I expected 21.
+A loop can ask for a new value each time. Add each one to a total.	A loop can ask for a new value each time. Add each one to a total.
+The shop is fixed. The shopkeeper lends us a boat.	The shop is fixed. The shopkeeper lends us a boat.
+Press Step. What happens to each price?	Press Step. What happens to each price?
+Each price must be added to total inside the loop.	Each price must be added to total inside the loop.
+Under Input snack, drag an Assignment. Set total to total + snack.	Under Input snack, drag an Assignment. Set total to total plus snack.
+It works once, but not for the input 2, 5, 1. I expected 8.	It works once, but not for the input 2, 5, 1. I expected 8.
+It works once, but not for the input 4, 4, 6. I expected 14.	It works once, but not for the input 4, 4, 6. I expected 14.
+A While block is great when you don't know how many tries it takes.	A While block is great when you don't know how many tries it takes.
+Welcome! Behind the door is star piece four.	Welcome! Behind the door is star piece four.
+Get the first word before the loop starts.	Get the first word before the loop starts.
+Declare a String word. Repeat while word != "open". Use small letters.	Declare a String word. Repeat while word is not equal to open. Use small letters.
+In the loop, output "No", then Input word again. Put "Welcome" after the loop.	In the loop, output No, then Input word again. Put Welcome after the loop.
+It works once, but not for the input cat, open. I expected No, Welcome.	It works once, but not for the input cat, open. I expected No, Welcome.
+It works once, but not for the input sun, hat, open. I expected No, No, Welcome.	It works once, but not for the input sun, hat, open. I expected No, No, Welcome.
+It works once, but not for the input open. I expected Welcome.	It works once, but not for the input open. I expected Welcome.
+The castle lock is broken! Good coders test, find the bug, and fix it. There may be more than one.	The castle lock is broken! Good coders test, find the bug, and fix it. There may be more than one.
+The lock clicks open. One door left!	The lock clicks open. One door left!
+Press Step and watch total. When does it go back to 0?	Press Step and watch total. When does it go back to 0?
+Set total to 0 only once, before the loop. Then check the If question.	Set total to 0 only once, before the loop. Then check the If question.
+Even numbers have i % 2 == 0.	Even numbers have i mod 2 equals 0.
+It works once, but not for the input 6. I expected 12.	It works once, but not for the input 6. I expected 12.
+It works once, but not for the input 5. I expected 6.	It works once, but not for the input 5. I expected 6.
+It works once, but not for the input 8. I expected 20.	It works once, but not for the input 8. I expected 20.
+This is the last door! It needs everything you learned: Input, a loop and an If.	This is the last door! It needs everything you learned: Input, a loop and an If.
+The star shines again! You did it!	The star shines again! You did it!
+Declare and input n. Then add a For loop from 1 to n.	Declare and input n. Then add a For loop from 1 to n.
+Put an If block inside the loop: i % 2 == 0.	Put an If block inside the loop: i mod 2 equals 0.
+Under True output "Jump". Under False output "Step".	Under True output Jump. Under False output Step.
+It works once, but not for the input 4. I expected Step, Jump, Step, Jump.	It works once, but not for the input 4. I expected Step, Jump, Step, Jump.
+It works once, but not for the input 3. I expected Step, Jump, Step.	It works once, but not for the input 3. I expected Step, Jump, Step.
+It works once, but not for the input 6. I expected Step, Jump, Step, Jump, Step, Jump.	It works once, but not for the input 6. I expected Step, Jump, Step, Jump, Step, Jump.
+Here I go!	Here I go!
+My algorithm is empty! Add a block between Start and End.	My algorithm is empty! Add a block between Start and End.
+Star piece found!	Star piece found!
+This is a good place to rest. Your star pieces are safe.	This is a good place to rest. Your star pieces are safe.
+Ooh, a clue!	Ooh, a clue!
+Good try. Let's look.	Good try. Let's look.
+Bugs happen to all coders.	Bugs happen to all coders.
+Interesting! Let's find out why.	Interesting! Let's find out why.
+I reached End, but 1 output is missing.	I reached End, but 1 output is missing.
+I reached End, but 2 outputs are missing.	I reached End, but 2 outputs are missing.
+I reached End, but 3 outputs are missing.	I reached End, but 3 outputs are missing.
+I reached End, but 4 outputs are missing.	I reached End, but 4 outputs are missing.
+I reached End, but 5 outputs are missing.	I reached End, but 5 outputs are missing.
+This block isn't filled in yet.	This block isn't filled in yet.
+This question must have a true or false answer, like score > 5.	This question must have a true or false answer, like score is greater than 5.
+A FOR loop can only count with numbers.	A for loop can only count with numbers.
+A step of 0 never gets anywhere. Try 1!	A step of 0 never gets anywhere. Try 1!
+I ran 500 steps and didn't finish. Is a loop running forever?	I ran 500 steps and didn't finish. Is a loop running forever?
+This box is empty. Try writing something in it!	This box is empty. Try writing something in it!
+This is very long. Try splitting it into smaller steps.	This is very long. Try splitting it into smaller steps.
+This isn't finished yet. What comes next?	This isn't finished yet. What comes next?
+A parenthesis is open. Add a “)” to close it.	A parenthesis is open. Add a closing parenthesis to close it.
+Your text needs a closing quote mark.	Your text needs a closing quote mark.
+Oops! You can't divide by zero.	Oops! You can't divide by zero.
+Wow, that number is too big for me!	Wow, that number is too big for me!
+That text got too long for me!	That text got too long for me!
+This IF needs a path for “true”.	This if needs a path for true.
+This IF needs a path for “false”.	This if needs a path for false.
+This loop needs something to repeat.	This loop needs something to repeat.
+The steps in this loop need an arrow back to it.	The steps in this loop need an arrow back to it.
+This block needs an arrow to the next block.	This block needs an arrow to the next block.
+This level has no inputs. Try it without an Input block.	This level has no inputs. Try it without an Input block.
+This level gives only 1 input. You have too many Input blocks.	This level gives only 1 input. You have too many Input blocks.
+This level gives only 2 inputs. You have too many Input blocks.	This level gives only 2 inputs. You have too many Input blocks.
+This level gives only 3 inputs. You have too many Input blocks.	This level gives only 3 inputs. You have too many Input blocks.
+The big star on Star Castle went dark. Help me light it!	The big star on Star Castle went dark. Help me light it!
+Hi! I am Bolt. An algorithm is a list of steps.	Hi! I am Bolt. An algorithm is a list of steps.
+We begin at Start. One block runs at a time. We stop at End.	We begin at Start. One block runs at a time. We stop at End.
+An Output block shows words. Drag it between Start and End.	An Output block shows words. Drag it between Start and End.
+Order matters. The top block runs first.	Order matters. The top block runs first.
+A variable is a box with a name. Declare makes the box.	A variable is a box with a name. Declare makes the box.
+Assignment puts a value in the box. Drag the 5 into score.	Assignment puts a value in the box. Drag the 5 into score.
+Now a 9 goes in. The old value is gone.	Now a 9 goes in. The old value is gone.
+Input asks you for a value. The value goes into a box. In levels, the value is given.	Input asks you for a value. The value goes into a box. In levels, the value is given.
+An If block asks a question. The answer is True or False.	An If block asks a question. The answer is True or False.
+Here score is 8. Is 8 more than 5? Drag me to the right path.	Here score is 8. Is 8 more than 5? Drag me to the right path.
+Now score is 3. The answer is False. I take the False path.	Now score is 3. The answer is False. I take the False path.
+A loop repeats steps. Watch me go round!	A loop repeats steps. Watch me go round!
+A For loop counts for you. It counts from 1 to 3.	A For loop counts for you. It counts from 1 to 3.
+A While loop checks a question. It repeats while the answer is True.	A While loop checks a question. It repeats while the answer is True.
+Drag the Output block into the loop. It will run again and again.	Drag the Output block into the loop. It will run again and again.
+Look! Star Castle is ahead.	Look! Star Castle is ahead.
+You know blocks, variables, decisions and loops. Now they work together.	You know blocks, variables, decisions and loops. Now they work together.
+The door needs your algorithm. Drag it to the door.	The door needs your algorithm. Drag it to the door.
+We begin at Start.	We begin at Start.
+Output shows Meow.	Output shows Meow.
+Output shows Woof.	Output shows Woof.
+We stop at End.	We stop at End.
+Blocks run from top to bottom.	Blocks run from top to bottom.
+Socks come first.	Socks come first.
+Shoes come next.	Shoes come next.
+The order matters.	The order matters.
+Output can do math.	Output can do math.
+Quotes show the text itself.	Quotes show the text itself.
+Two blocks, two results.	Two blocks, two results.
+Declare makes a box called gems.	Declare makes a box called gems.
+Assignment puts 4 in the box.	Assignment puts 4 in the box.
+Output shows what is inside.	Output shows what is inside.
+Declare makes a box called pets.	Declare makes a box called pets.
+Input gets 3 from you.	Input gets 3 from you.
+Output shows your number.	Output shows your number.
+Here heat is 30.	Here heat is 30.
+If asks a question. It is True.	If asks a question. It is True.
+So we take the True path.	So we take the True path.
+Only one path runs.	Only one path runs.
+8 is bigger than 3.	8 is bigger than 3.
+2 is not equal to 5.	2 is not equal to 5.
+4 is at least 4.	4 is at least 4.
+One part is true, one is false.	One part is true, one is false.
+AND needs both parts true.	and needs both parts true.
+OR needs just one part true.	or needs just one part true.
+For sets k to 1.	For sets k to 1.
+Output runs inside the loop.	Output runs inside the loop.
+Now k is 2.	Now k is 2.
+Output runs again.	Output runs again.
+k passed 2. The loop stops.	k passed 2. The loop stops.
+We have 2 fuel.	We have 2 fuel.
+While asks. It is True.	While asks. It is True.
+Use one fuel.	Use one fuel.
+Still True.	Still True.
+Use one more.	Use one more.
+Now False. The loop stops.	Now False. The loop stops.
+The box sum starts at 0.	The box sum starts at 0.
+Add 5. Now sum is 5.	Add 5. Now sum is 5.
+Add 5 again. Now sum is 10.	Add 5 again. Now sum is 10.
+Output shows the total.	Output shows the total.
