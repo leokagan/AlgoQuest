@@ -1,14 +1,16 @@
 import SwiftUI
 
-/// The flowchart. Blocks are added on the "+" marks along the arrows.
+/// The flowchart. Blocks are dropped on the "+" marks that show along the arrows during a drag.
 struct WorkspaceView: View {
     let model: PlayModel
-    @Binding var selectedTool: BlockType?
+    let session: BlockDragSession
     @Binding var editedBlock: FlowchartBlock?
 
     @State private var zoom: CGFloat = 1
     @GestureState private var pinch: CGFloat = 1
-    @State private var targetedSlot: FlowSlot?
+    /// The block picked up with VoiceOver or Switch Control, waiting for a place.
+    @State private var pickedID: UUID?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var scale: CGFloat { min(max(zoom * pinch, 0.5), 1.6) }
 
@@ -24,10 +26,16 @@ struct WorkspaceView: View {
                             width: layout.size.width * scale, height: layout.size.height * scale,
                             alignment: .topLeading
                         )
+                        .background { ScrollProbe(session: session) }
+                        .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: {
+                            session.chartOrigin = $0.origin
+                        }
                         // Room to scroll the last block clear of the zoom buttons.
                         .padding(.bottom, 52)
                         .frame(minWidth: area.size.width, minHeight: area.size.height, alignment: .top)
                 }
+                .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { session.viewport = $0 }
+                .onChange(of: scale, initial: true) { session.scale = scale }
                 .onChange(of: model.activeBlockID) { _, id in
                     guard let id else { return }
                     withAnimation { proxy.scrollTo(id, anchor: .center) }
@@ -41,6 +49,7 @@ struct WorkspaceView: View {
         )
         .pixelPanel(Color(.systemBackground))
         .overlay(alignment: .bottomTrailing) { zoomButtons }
+        .overlay(alignment: .bottomLeading) { trash }
     }
 
     private func chart(_ layout: FlowLayout) -> some View {
@@ -83,66 +92,80 @@ struct WorkspaceView: View {
         if isTerminal || !model.canEdit {
             view
         } else {
-            view
-                .onTapGesture { editedBlock = block }
+            BlockShape(block: block, isActive: block.id == model.activeBlockID)
+                .opacity(session.isDragging && session.item == .move(block.id) ? 0.35 : 1)
+                .overlay {
+                    DragHandle(
+                        onTap: { editedBlock = block },
+                        onBegin: { session.begin(.move(block.id), at: $0, in: model.document) },
+                        onMove: { session.move(to: $0) },
+                        onEnd: { session.end(cancelled: $0) }
+                    )
+                    .accessibilityHidden(true)
+                }
+                .placed(at: CGPoint(x: shape.frame.midX, y: shape.frame.midY), size: shape.frame.size)
+                .id(block.id)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(label(for: block))
+                .accessibilityIdentifier("block-\(block.type.title)")
                 .accessibilityAddTraits(.isButton)
                 .accessibilityAction { editedBlock = block }
-                .draggable(BlockDrag.move(block.id).text)
+                .accessibilityAction(named: "Pick up to move") { pickedID = block.id }
+                .accessibilityAction(named: "Delete") { model.edit { $0.remove(block.id) } }
         }
+    }
+
+    private func label(for block: FlowchartBlock) -> String {
+        block.label == block.type.title ? block.label : "\(block.type.title): \(block.label)"
     }
 
     // MARK: Slots
 
-    @ViewBuilder
     private func slotView(_ slot: FlowSlot) -> some View {
-        Group {
-            if let tool = selectedTool {
-                Button { add(tool, at: slot) } label: { plus(isBright: true, isTargeted: targetedSlot == slot) }
-                    .accessibilityLabel("Add \(tool.title) here")
-            } else {
-                Menu {
-                    ForEach(model.level.tools, id: \.self) { type in
-                        Button(type.title) { add(type, at: slot) }
-                    }
-                } label: {
-                    plus(isBright: false, isTargeted: targetedSlot == slot)
+        let isTargeted = session.target == slot
+        let isShown = session.isDragging && session.slots.contains { $0.slot == slot }
+        return ZStack {
+            Color.clear
+            Image(systemName: "plus.circle.fill")
+                .font(.system(size: isTargeted ? 36 : 24))
+                .symbolRenderingMode(.palette)
+                .foregroundStyle(.white, isTargeted ? Color.accentColor : Color(.systemGray2))
+                .opacity(isShown ? 1 : 0)
+                .animation(reduceMotion ? nil : .snappy(duration: 0.15), value: isTargeted)
+        }
+        .allowsHitTesting(false)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Place for a block")
+        .accessibilityIdentifier("slot-\(slot.parent == nil ? "main" : slot.branch == .inner ? "inner" : "otherwise")-\(slot.index)")
+        .accessibilityActions {
+            if let pickedID, let node = model.document.node(pickedID),
+               slot.parent.map({ !node.contains($0) }) ?? true {
+                Button("Put \(label(for: node.block)) here") {
+                    model.edit { $0.move(pickedID, to: slot) }
+                    self.pickedID = nil
                 }
-                .accessibilityLabel("Add a block here")
+            }
+            ForEach(model.level.tools, id: \.self) { type in
+                Button("Add \(type.title)") { editedBlock = model.add(type, at: slot) }
             }
         }
-        .accessibilityIdentifier("slot-\(slot.parent == nil ? "main" : slot.branch == .inner ? "inner" : "otherwise")-\(slot.index)")
-        .dropDestination(for: String.self) { items, _ in
-            drop(items.first, at: slot)
-        } isTargeted: { isTargeted in
-            if isTargeted { targetedSlot = slot } else if targetedSlot == slot { targetedSlot = nil }
-        }
     }
 
-    private func plus(isBright: Bool, isTargeted: Bool) -> some View {
-        Image(systemName: "plus.circle.fill")
-            .font(.system(size: isTargeted ? 34 : isBright ? 26 : 20))
-            .symbolRenderingMode(.palette)
-            .foregroundStyle(.white, isBright || isTargeted ? Color.accentColor : Color(.systemGray3))
-            .frame(width: 44, height: 40)
-            .contentShape(Rectangle())
-    }
-
-    private func add(_ type: BlockType, at slot: FlowSlot) {
-        selectedTool = nil
-        editedBlock = model.add(type, at: slot)
-    }
-
-    private func drop(_ text: String?, at slot: FlowSlot) -> Bool {
-        targetedSlot = nil
-        guard model.canEdit, let text, let drag = BlockDrag(text: text) else { return false }
-        switch drag {
-        case .new(let type):
-            guard model.level.tools.contains(type) else { return false }
-            add(type, at: slot)
-        case .move(let id):
-            model.edit { $0.move(id, to: slot) }
-        }
-        return true
+    private var trash: some View {
+        var isShown = false
+        if session.isDragging, case .move = session.item { isShown = true }
+        return Label("Delete", systemImage: "trash.fill")
+            .font(.headline)
+            .foregroundStyle(.white)
+            .padding(.horizontal, 18)
+            .frame(height: 52)
+            .background(Color.red.opacity(session.isOverTrash ? 1 : 0.7), in: Capsule())
+            .scaleEffect(session.isOverTrash && !reduceMotion ? 1.15 : 1)
+            .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { session.trashFrame = $0 }
+            .padding(8)
+            .opacity(isShown ? 1 : 0)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
     }
 
     // MARK: Arrows
