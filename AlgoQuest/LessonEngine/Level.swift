@@ -20,6 +20,8 @@ struct Level: Identifiable, Hashable, Sendable {
     var starter: [FlowNode] = []
     /// The first case is played on screen. The others make sure the algorithm works for any input.
     let cases: [TestCase]
+
+    var winLine: String { LevelCatalog.winLines[id] ?? "" }
 }
 
 enum World: Int, CaseIterable, Identifiable, Sendable {

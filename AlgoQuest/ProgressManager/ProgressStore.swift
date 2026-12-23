@@ -33,6 +33,11 @@ final class ProgressStore {
         LevelCatalog.levels.last.map { stars[$0.id] != nil } ?? false
     }
 
+    /// Pieces of the star found so far, worked out from the saved stars.
+    var starPieces: Int {
+        LevelCatalog.starPieceLevels.filter { stars[$0.id] != nil }.count
+    }
+
     /// The first unsolved level.
     var currentLevel: Level? {
         LevelCatalog.levels.first { stars[$0.id] == nil }

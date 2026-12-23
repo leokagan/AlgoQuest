@@ -7,7 +7,7 @@ struct UnitIntroTests {
     @Test(arguments: World.allCases)
     func everyWorldHasAShortScriptWithOneDrag(_ world: World) {
         let scenes = IntroScript.scenes(for: world)
-        #expect((3...4).contains(scenes.count))
+        #expect((3...5).contains(scenes.count))
         #expect(scenes.compactMap(\.drag).count == 1)
         for scene in scenes {
             let sentences = scene.text.split { ".?!".contains($0) }

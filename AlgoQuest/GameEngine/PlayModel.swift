@@ -10,10 +10,18 @@ final class PlayModel {
         case won(stars: Int)
     }
 
+    /// Said before the message about a mistake, as a line of its own.
+    static let openers = [
+        "Ooh, a clue!", "Good try. Let's look.", "Bugs happen to all coders.", "Interesting! Let's find out why."
+    ]
+    static let pieceLine = "Star piece found!"
+    static let restLine = "This is a good place to rest. Your star pieces are safe."
+
     let level: Level
     private(set) var document: FlowDocument
     private(set) var phase: Phase = .editing
-    private(set) var speech: String
+    private(set) var speech: String { didSet { opener = nil } }
+    private(set) var opener: String?
     private(set) var activeBlockID: UUID?
     private(set) var variables: [String: Value] = [:]
     private(set) var output: [String] = []
@@ -26,6 +34,8 @@ final class PlayModel {
     @ObservationIgnored private var undoStack: [FlowDocument] = [] { didSet { canUndo = !undoStack.isEmpty } }
     @ObservationIgnored private var redoStack: [FlowDocument] = [] { didSet { canRedo = !redoStack.isEmpty } }
     @ObservationIgnored private var interpreter: Interpreter?
+    @ObservationIgnored private var mistakes = 0
+    @ObservationIgnored private var laps: [UUID: Int] = [:]
     @ObservationIgnored private var runTask: Task<Void, Never>?
 
     init(level: Level, progress: ProgressStore) {
@@ -37,6 +47,18 @@ final class PlayModel {
 
     private var playedCase: TestCase { level.cases[0] }
     var inputs: [String] { playedCase.inputs }
+
+    /// How many star pieces to show, if winning this level gives one.
+    var foundPieces: Int? {
+        guard case .won = phase, LevelCatalog.starPieceLevels.contains(level) else { return nil }
+        return progress.starPieces
+    }
+
+    /// Everything to say now, one utterance each.
+    var spokenLines: [String] {
+        if foundPieces != nil { return [speech, Self.pieceLine, Self.restLine] }
+        return [opener, speech].compactMap { $0 }
+    }
 
     var canEdit: Bool {
         switch phase {
@@ -96,8 +118,9 @@ final class PlayModel {
         runTask = Task { [weak self] in
             var steps = 0
             while let self, self.phase == .running, !Task.isCancelled {
-                self.advance()
                 steps += 1
+                // At the fast speed there is no time for extra animations.
+                self.advance(isFast: steps >= 40)
                 // Long loops speed up, so nobody waits for them.
                 try? await Task.sleep(for: .milliseconds(steps < 40 ? 550 : 120))
             }
@@ -126,6 +149,7 @@ final class PlayModel {
         runTask?.cancel()
         runTask = nil
         interpreter = nil
+        laps = [:]
         activeBlockID = nil
         variables = [:]
         output = []
@@ -139,7 +163,7 @@ final class PlayModel {
         guard canEdit else { return false }
         resetRun()
         guard !document.nodes.isEmpty else {
-            fail("My algorithm is empty! Add a block between Start and End.")
+            fail("My algorithm is empty! Add a block between Start and End.", opener: Self.openers[0])
             return false
         }
         do {
@@ -154,7 +178,7 @@ final class PlayModel {
         }
     }
 
-    private func advance() {
+    private func advance(isFast: Bool = false) {
         guard var running = interpreter else { return }
         do {
             guard let result = try running.step() else { return }
@@ -162,6 +186,25 @@ final class PlayModel {
             activeBlockID = result.blockID
             let changes = result.variables.filter { variables[$0.key] != $0.value }
             variables = result.variables
+            var received: String?
+            if !isFast {
+                switch result.branch {
+                case .ifTrue: onWorldEvent?(.decide(true))
+                case .ifFalse: onWorldEvent?(.decide(false))
+                case .loopBody:
+                    laps[result.blockID, default: 0] += 1
+                    onWorldEvent?(.lap(laps[result.blockID, default: 0]))
+                case .loopExit:
+                    laps[result.blockID] = nil
+                    onWorldEvent?(.loopDone)
+                default: break
+                }
+                if let block = document.node(result.blockID)?.block, block.type == .read,
+                   let name = block.variableName, let value = result.variables[name] {
+                    received = value.displayText
+                    onWorldEvent?(.receive(value.displayText))
+                }
+            }
 
             for text in result.newOutput {
                 let index = output.count
@@ -175,7 +218,8 @@ final class PlayModel {
                 onWorldEvent?(.say(text))
                 onWorldEvent?(.collectCoin(index))
             }
-            if let change = changes.min(by: { $0.key < $1.key }) {
+            // An input has its own bubble.
+            if received == nil, let change = changes.min(by: { $0.key < $1.key }) {
                 onWorldEvent?(.say("\(change.key) = \(change.value.displayText)"))
             }
             if result.isFinished { finish() }
@@ -193,7 +237,7 @@ final class PlayModel {
         } else {
             let stars = max(1, 3 - hintsUsed)
             progress.record(stars: stars, for: level)
-            speech = "Yes! Your algorithm works!"
+            speech = level.winLine
             phase = .won(stars: stars)
             onWorldEvent?(.win)
         }
@@ -213,8 +257,14 @@ final class PlayModel {
         ))
     }
 
-    private func fail(_ message: String) {
+    private func fail(_ message: String, opener: String? = nil) {
         speech = message
+        if let opener {
+            self.opener = opener
+        } else {
+            self.opener = Self.openers[mistakes % Self.openers.count]
+            mistakes += 1
+        }
         phase = .failed
         onWorldEvent?(.fail)
     }

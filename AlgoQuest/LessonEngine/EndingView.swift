@@ -29,6 +29,7 @@ struct EndingView: View {
     private var message: some View {
         VStack(spacing: 14) {
             VStack(spacing: 10) {
+                LitStar()
                 Text("You did it!").font(.system(.largeTitle, design: .monospaced, weight: .heavy))
                     .accessibilityAddTraits(.isHeader)
                 Text("You opened the Star Castle. You can build real algorithms with variables, decisions and loops!")
@@ -46,5 +47,23 @@ struct EndingView: View {
                 .buttonStyle(PixelButtonStyle(fill: Color(hex: 0xC2410C)))
         }
         .padding(.vertical, 8)
+    }
+}
+
+/// The star on the castle, dark at first and then shining.
+private struct LitStar: View {
+    @State private var isLit = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        let shines = isLit || reduceMotion
+        PixelImage(image: PixelArt.star, height: 56)
+            .grayscale(shines ? 0 : 1)
+            .opacity(shines ? 1 : 0.35)
+            .scaleEffect(shines ? 1 : 0.7)
+            .shadow(color: Color(hex: 0xFFD23F).opacity(shines ? 0.9 : 0), radius: 16)
+            .onAppear {
+                withAnimation(.spring(duration: 1, bounce: 0.5).delay(0.8)) { isLit = true }
+            }
     }
 }

@@ -7,6 +7,8 @@ struct StepResult: Equatable, Sendable {
     /// Only the output written by this step.
     let newOutput: [String]
     let isFinished: Bool
+    /// The arrow the block left through, or `nil` at END.
+    let branch: ConnectionKind?
 }
 
 /// Runs an `AlgorithmGraph` one block at a time.
@@ -85,7 +87,8 @@ struct Interpreter {
             blockID: id,
             variables: store.values,
             newOutput: Array(output[outputCount...]),
-            isFinished: currentBlockID == nil
+            isFinished: currentBlockID == nil,
+            branch: exit
         )
     }
 

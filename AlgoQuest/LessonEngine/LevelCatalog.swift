@@ -321,6 +321,35 @@ enum LevelCatalog {
         )
     ]
 
+    /// The story told on the win screen, by the stable level id.
+    static let winLines: [Int: String] = [
+        1: "The gate bird heard you. It knows where the star went!",
+        2: "You counted my steps. Off we go!",
+        14: "My morning is right. I am ready to travel!",
+        3: "The door opens! You found the first star piece.",
+        4: "Ten coins, safe in the box. They will help us.",
+        5: "Double jump! We cross the valley.",
+        15: "Now the valley knows our names.",
+        6: "The farmer loves the garden. You get star piece two!",
+        7: "The bridge is down. The desert is waiting!",
+        8: "You picked the bigger one. We go that way!",
+        9: "Even or odd, you can tell. The sand gate opens.",
+        16: "Happy ice cream seller! They point the way.",
+        17: "What a picnic! Under the basket is star piece three.",
+        10: "Five hops over the lagoon!",
+        11: "Lift off! We fly over the water.",
+        12: "The treasure is counted. The fish cheer!",
+        18: "The shop is fixed. The shopkeeper lends us a boat.",
+        19: "Welcome! Behind the door is star piece four.",
+        20: "The lock clicks open. One door left!",
+        13: "The star shines again! You did it!"
+    ]
+
+    /// The last level of each world before the castle gives a piece of the star.
+    static var starPieceLevels: [Level] {
+        World.allCases.filter { $0 != .final }.compactMap { levels(in: $0).last }
+    }
+
     static func levels(in world: World) -> [Level] {
         levels.filter { $0.world == world }
     }

@@ -38,6 +38,7 @@ enum IntroScript {
     static func scenes(for world: World) -> [IntroScene] {
         switch world {
         case .basics: [
+            IntroScene(act: .castle, text: "The big star on Star Castle went dark. Help me light it!"),
             IntroScene(act: .hello, text: "Hi! I am Bolt. An algorithm is a list of steps."),
             IntroScene(act: .runBlocks, text: "We begin at Start. One block runs at a time. We stop at End."),
             IntroScene(act: .addWrite, text: "An Output block shows words. Drag it between Start and End.",

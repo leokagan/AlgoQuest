@@ -8,6 +8,7 @@ struct PlayView: View {
     @State private var drag = BlockDragSession()
     @State private var editedBlock: FlowchartBlock?
     @State private var voice = RobotVoice()
+    @State private var speaking: Task<Void, Never>?
     @AppStorage(RobotVoice.enabledKey) private var isVoiceOn = true
     @Environment(\.verticalSizeClass) private var verticalSize
 
@@ -51,13 +52,13 @@ struct PlayView: View {
             // The closure holds this view, and with it the session: without this every level leaks.
             drag.onDrop = nil
             model.stop()
-            voice.stop()
+            silence()
         }
-        .onChange(of: model.speech) { speak() }
+        .onChange(of: model.spokenLines) { speak() }
         // Undo or Redo with a second finger must not leave a drag aimed at the old chart.
         .onChange(of: model.document) { drag.reset() }
         .musicJingles(for: model.phase)
-        .onChange(of: isVoiceOn) { isVoiceOn ? speak() : voice.stop() }
+        .onChange(of: isVoiceOn) { isVoiceOn ? speak() : silence() }
     }
 
     // MARK: Layouts
@@ -134,10 +135,15 @@ struct PlayView: View {
     }
 
     private var speechText: some View {
-        Text(model.speech.keepingSumsTogether)
+        VStack(alignment: .leading, spacing: 4) {
+            if let opener = model.opener {
+                Text(opener).fontWeight(.bold)
+            }
+            Text(model.speech.keepingSumsTogether)
+                .accessibilityIdentifier("speech")
+        }
             .font(.system(verticalSize == .compact ? .subheadline : .body, design: .rounded))
             .foregroundStyle(.primary)
-            .accessibilityIdentifier("speech")
     }
 
     private var worldView: some View {
@@ -200,11 +206,25 @@ struct PlayView: View {
     }
 
     private func speak() {
-        if isVoiceOn {
-            voice.speak(model.speech)
-        } else {
-            AccessibilityNotification.Announcement(model.speech).post()
+        speaking?.cancel()
+        let lines = model.spokenLines
+        guard isVoiceOn else {
+            AccessibilityNotification.Announcement(lines.joined(separator: " ")).post()
+            return
         }
+        speaking = Task {
+            for (index, line) in lines.enumerated() {
+                // The voice does not report when it is done, so the pause follows the length of the line.
+                if index > 0 { try? await Task.sleep(for: .seconds(0.6 + Double(lines[index - 1].count) * 0.075)) }
+                if Task.isCancelled { return }
+                voice.speak(line)
+            }
+        }
+    }
+
+    private func silence() {
+        speaking?.cancel()
+        voice.stop()
     }
 
     // MARK: Winning
@@ -215,6 +235,8 @@ struct PlayView: View {
             WinView(
                 world: model.level.world,
                 stars: stars,
+                line: model.level.winLine,
+                pieces: model.foundPieces,
                 nextTitle: LevelCatalog.next(after: model.level) == nil ? "Finish" : "Next level",
                 onMap: { path = [.map] },
                 onNext: goOn

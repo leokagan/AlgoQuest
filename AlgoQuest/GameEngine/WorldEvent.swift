@@ -6,6 +6,13 @@ enum WorldEvent: Equatable, Sendable {
     case say(String)
     /// The algorithm wrote the right output, so the robot jumps to the next coin.
     case collectCoin(Int)
+    /// The answer of an If.
+    case decide(Bool)
+    /// A loop starts another round, counting from 1.
+    case lap(Int)
+    case loopDone
+    /// A value arrived through an Input block.
+    case receive(String)
     case fail
     case win
 }

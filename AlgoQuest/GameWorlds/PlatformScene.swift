@@ -24,6 +24,9 @@ final class PlatformScene: SKScene {
     private var door = SKSpriteNode()
     private var bubble: SKNode?
     private var idleFrames = 0
+    private var clues = 0
+    /// Signs for If, loops and Input.
+    private let reactions = SKNode()
 
     init(world: World, reduceMotion: Bool) {
         self.world = world
@@ -35,6 +38,8 @@ final class PlatformScene: SKScene {
         robot.addChild(robotSprite)
         robot.zPosition = 10
         addChild(robot)
+        reactions.zPosition = 11
+        addChild(reactions)
         rebuild()
     }
 
@@ -81,8 +86,17 @@ final class PlatformScene: SKScene {
             say(text)
         case .collectCoin(let index):
             collect(index)
+        case .decide(let answer):
+            showSign(answer ? "True!" : "False!", name: "decision", x: playWidth * 0.5)
+        case .lap(let count):
+            showSign("Again!", name: "loop", x: playWidth * 0.8, dots: count)
+        case .loopDone:
+            showSign("Loop done!", name: "loop", x: playWidth * 0.8)
+        case .receive(let value):
+            receive(value)
         case .fail:
-            say("Try again!")
+            say(["Hmm!", "A clue!", "Let's look!"][clues % 3])
+            clues += 1
             showRobot(.puzzled)
             robot.run(.sequence([
                 .rotate(toAngle: 0.2, duration: 0.1), .rotate(toAngle: -0.2, duration: 0.15),
@@ -113,6 +127,7 @@ final class PlatformScene: SKScene {
         let theme = WorldTheme(world)
         backgroundColor = UIColor(Color(hex: theme.sky))
         scenery.removeAllChildren()
+        reactions.removeAllChildren()
         buildSky(theme)
         bubble?.removeFromParent()
         coins = []
@@ -339,9 +354,46 @@ final class PlatformScene: SKScene {
         }
     }
 
-    private func say(_ text: String) {
-        bubble?.removeFromParent()
-        let label = SKLabelNode(text: String(text.prefix(24)))
+    /// A sign near the top. A new one with the same name takes the old one's place.
+    private func showSign(_ text: String, name: String, x: CGFloat, dots: Int = 0) {
+        reactions.childNode(withName: name)?.removeFromParent()
+        let sign = tag(text)
+        sign.name = name
+        sign.position = CGPoint(x: x, y: size.height - sign.frame.height / 2 - 4)
+        // One dot for each round so far.
+        let shown = min(dots, 10)
+        for index in 0..<shown {
+            let dot = SKSpriteNode(color: UIColor(Color(hex: PixelArt.ink)), size: CGSize(width: 6, height: 6))
+            dot.position = CGPoint(x: (CGFloat(index) - CGFloat(shown - 1) / 2) * 9, y: -sign.frame.height / 2 - 7)
+            sign.addChild(dot)
+        }
+        reactions.addChild(sign)
+        if !reduceMotion {
+            sign.setScale(0.6)
+            sign.run(.scale(to: 1, duration: 0.15))
+        }
+        sign.run(.sequence([.wait(forDuration: 1.2), .removeFromParent()]))
+    }
+
+    /// The value falls into Bolt, who then says he has it.
+    private func receive(_ value: String) {
+        guard !reduceMotion else { return say("Got it!") }
+        let drop = tag(String(value.prefix(12)))
+        drop.position = CGPoint(x: robot.position.x, y: size.height)
+        reactions.addChild(drop)
+        drop.run(.sequence([
+            .group([
+                .move(to: CGPoint(x: robot.position.x, y: robot.position.y + unit * 0.6), duration: 0.3),
+                .sequence([.wait(forDuration: 0.2), .scale(to: 0.3, duration: 0.1)])
+            ]),
+            .run { [weak self] in self?.say("Got it!") },
+            .removeFromParent()
+        ]))
+    }
+
+    /// A white box with a few words.
+    private func tag(_ text: String) -> SKShapeNode {
+        let label = SKLabelNode(text: text)
         label.fontName = "Menlo-Bold"
         label.fontSize = max(unit * 0.32, 13)
         label.fontColor = .black
@@ -353,6 +405,12 @@ final class PlatformScene: SKScene {
         box.strokeColor = UIColor(Color(hex: PixelArt.ink))
         box.lineWidth = 3
         box.addChild(label)
+        return box
+    }
+
+    private func say(_ text: String) {
+        bubble?.removeFromParent()
+        let box = tag(String(text.prefix(24)))
         box.position = CGPoint(x: 0, y: unit * 1.35)
         robot.addChild(box)
         bubble = box
