@@ -1,0 +1,34 @@
+{
+ "music_menu": {
+  "start": 4096,
+  "frames": 1228800
+ },
+ "music_basics": {
+  "start": 4096,
+  "frames": 1365376
+ },
+ "music_win": {
+  "start": 0,
+  "frames": 57600
+ },
+ "music_variables": {
+  "start": 4096,
+  "frames": 1428864
+ },
+ "music_decisions": {
+  "start": 4096,
+  "frames": 1428864
+ },
+ "music_loops": {
+  "start": 4096,
+  "frames": 1365376
+ },
+ "music_final": {
+  "start": 4096,
+  "frames": 1396352
+ },
+ "music_retry": {
+  "start": 0,
+  "frames": 53120
+ }
+}

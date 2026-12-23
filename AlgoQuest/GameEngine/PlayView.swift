@@ -54,6 +54,7 @@ struct PlayView: View {
             voice.stop()
         }
         .onChange(of: model.speech) { speak() }
+        .musicJingles(for: model.phase)
         .onChange(of: isVoiceOn) { isVoiceOn ? speak() : voice.stop() }
     }
 

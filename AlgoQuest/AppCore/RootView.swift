@@ -7,6 +7,7 @@ struct RootView: View {
     var body: some View {
         NavigationStack(path: $path) {
             MainMenuView(progress: progress)
+                .overlay(alignment: .topTrailing) { MusicToggle() }
                 .navigationDestination(for: AppRoute.self) { route in
                     switch route {
                     case .map:
@@ -21,5 +22,6 @@ struct RootView: View {
                     }
                 }
         }
+        .onChange(of: path, initial: true) { MusicPlayer.shared.play(MusicTrack(path: path)) }
     }
 }
