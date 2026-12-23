@@ -5,7 +5,7 @@ struct PlayView: View {
     @Binding var path: [AppRoute]
     @State private var model: PlayModel
     @State private var scene: PlatformScene
-    @State private var selectedTool: BlockType?
+    @State private var drag = BlockDragSession()
     @State private var editedBlock: FlowchartBlock?
     @State private var voice = RobotVoice()
     @AppStorage(RobotVoice.enabledKey) private var isVoiceOn = true
@@ -27,6 +27,10 @@ struct PlayView: View {
         .padding(.bottom, 8)
         .background(Color(.systemGroupedBackground))
         .overlay { winOverlay }
+        .overlay { DragGhost(session: drag) }
+        .sensoryFeedback(.impact, trigger: drag.lifts)
+        .sensoryFeedback(.selection, trigger: drag.target) { _, new in new != nil }
+        .sensoryFeedback(.warning, trigger: drag.isOverTrash) { _, new in new }
         .navigationTitle("\(model.level.id). \(model.level.title)")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { toolbar }
@@ -39,11 +43,13 @@ struct PlayView: View {
             )
         }
         .onAppear {
+            drag.onDrop = { drop($0) }
             model.onWorldEvent = { [scene] in scene.handle($0) }
             scene.handle(.reset(coins: model.level.cases[0].outputs.count))
             speak()
         }
         .onDisappear {
+            drag.reset()
             model.stop()
             voice.stop()
         }
@@ -58,7 +64,7 @@ struct PlayView: View {
         VStack(spacing: 10) {
             teacher
             HStack(spacing: 10) {
-                ToolboxView(tools: model.level.tools, selection: $selectedTool)
+                toolbox
                 workspace
             }
             worldView.frame(height: 200)
@@ -68,7 +74,7 @@ struct PlayView: View {
     /// Phones are short, so the teacher and the world share the right side.
     private var phoneLayout: some View {
         HStack(spacing: 8) {
-            ToolboxView(tools: model.level.tools, selection: $selectedTool)
+            toolbox
             workspace
             VStack(spacing: 8) {
                 ScrollView { teacher }
@@ -78,8 +84,20 @@ struct PlayView: View {
         }
     }
 
+    private var toolbox: some View {
+        ToolboxView(model: model, session: drag, editedBlock: $editedBlock)
+    }
+
     private var workspace: some View {
-        WorkspaceView(model: model, selectedTool: $selectedTool, editedBlock: $editedBlock)
+        WorkspaceView(model: model, session: drag, editedBlock: $editedBlock)
+    }
+
+    private func drop(_ action: DropAction) {
+        switch action {
+        case .add(let type, let slot): editedBlock = model.add(type, at: slot)
+        case .move(let id, let slot): model.edit { $0.move(id, to: slot) }
+        case .delete(let id): model.edit { $0.remove(id) }
+        }
     }
 
     private var teacher: some View {
