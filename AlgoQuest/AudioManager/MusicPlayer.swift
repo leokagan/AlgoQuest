@@ -263,18 +263,12 @@ struct MusicToggle: View {
     @AppStorage(MusicPlayer.enabledKey) private var isOn = true
 
     var body: some View {
-        Button {
+        Button("Music", systemImage: isOn ? "speaker.wave.2.fill" : "speaker.slash.fill") {
             MusicPlayer.shared.isEnabled = !isOn
-        } label: {
-            Image(systemName: isOn ? "speaker.wave.2.fill" : "speaker.slash.fill")
-                .font(.title3)
-                .foregroundStyle(Color(hex: PixelArt.ink))
-                .frame(width: 44, height: 44)
-                .background(.white.opacity(0.85), in: PixelBox(step: 3))
         }
-        .accessibilityLabel("Music")
+        .labelStyle(.iconOnly)
+        .buttonStyle(BarButtonStyle())
         .accessibilityValue(isOn ? "On" : "Off")
-        .padding(8)
     }
 }
 

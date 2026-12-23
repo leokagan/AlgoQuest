@@ -11,6 +11,7 @@ struct LevelMapView: View {
                     NavigationLink("Ending", value: AppRoute.ending)
                         .buttonStyle(BarButtonStyle())
                 }
+                MusicToggle()
             }
             GeometryReader { safe in
                 trailMap(margin: max(safe.safeAreaInsets.leading, safe.safeAreaInsets.trailing))

@@ -7,7 +7,6 @@ struct RootView: View {
     var body: some View {
         NavigationStack(path: $path) {
             MainMenuView(progress: progress)
-                .overlay(alignment: .topTrailing) { MusicToggle() }
                 .navigationDestination(for: AppRoute.self) { route in
                     switch route {
                     case .map:

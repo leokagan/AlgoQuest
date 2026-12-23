@@ -24,6 +24,7 @@ struct MainMenuView: View {
             .frame(width: width, height: height)
         }
         .overlay(alignment: .bottomLeading) { startOver }
+        .overlay(alignment: .topTrailing) { MusicToggle().padding(8) }
         .background { PixelBackdrop() }
         .toolbar(.hidden, for: .navigationBar)
         .alert("Start over?", isPresented: $confirmsReset) {
