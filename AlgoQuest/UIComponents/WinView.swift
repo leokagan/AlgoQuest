@@ -40,5 +40,8 @@ struct WinView: View {
         }
         .background { PixelBackdrop(world: world) }
         .overlay { Confetti(delay: 1.2).ignoresSafeArea() }
+        // VoiceOver must not reach the game behind this screen.
+        .accessibilityElement(children: .contain)
+        .accessibilityAddTraits(.isModal)
     }
 }

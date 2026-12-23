@@ -40,9 +40,9 @@ enum IntroScript {
         case .basics: [
             IntroScene(act: .hello, text: "Hi! I am Bolt. An algorithm is a list of steps."),
             IntroScene(act: .runBlocks, text: "We begin at Start. One block runs at a time. We stop at End."),
-            IntroScene(act: .addWrite, text: "A Write block shows words. Drag it between Start and End.",
+            IntroScene(act: .addWrite, text: "An Output block shows words. Drag it between Start and End.",
                        drag: IntroDrag(item: .block, home: CGPoint(x: 90, y: 100), target: CGPoint(x: 250, y: 100),
-                                       actionName: "Put the Write block in place")),
+                                       actionName: "Put the Output block in place")),
             IntroScene(act: .order, text: "Order matters. The top block runs first.")
         ]
         case .variables: [
@@ -51,7 +51,7 @@ enum IntroScript {
                        drag: IntroDrag(item: .value, home: CGPoint(x: 120, y: 90), target: CGPoint(x: 300, y: 130),
                                        actionName: "Put 5 in the box")),
             IntroScene(act: .reassign, text: "Now a 9 goes in. The old value is gone."),
-            IntroScene(act: .input, text: "Input asks you for a value. The value goes into a box.")
+            IntroScene(act: .input, text: "Input asks you for a value. The value goes into a box. In levels, the value is given.")
         ]
         case .decisions: [
             IntroScene(act: .question, text: "An If block asks a question. The answer is True or False."),
@@ -64,9 +64,9 @@ enum IntroScript {
             IntroScene(act: .round, text: "A loop repeats steps. Watch me go round!"),
             IntroScene(act: .forLoop, text: "A For loop counts for you. It counts from 1 to 3."),
             IntroScene(act: .whileLoop, text: "A While loop checks a question. It repeats while the answer is True."),
-            IntroScene(act: .repeatWrite, text: "Drag the Write block into the loop. It will run again and again.",
+            IntroScene(act: .repeatWrite, text: "Drag the Output block into the loop. It will run again and again.",
                        drag: IntroDrag(item: .block, home: CGPoint(x: 75, y: 60), target: CGPoint(x: 250, y: 105),
-                                       actionName: "Put the Write block in the loop"))
+                                       actionName: "Put the Output block in the loop"))
         ]
         case .final: [
             IntroScene(act: .castle, text: "Look! Star Castle is ahead."),

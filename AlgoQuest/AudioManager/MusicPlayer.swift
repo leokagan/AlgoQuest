@@ -84,6 +84,7 @@ final class MusicPlayer {
     private let jingleNode = AVAudioPlayerNode()
     private var buffers: [String: AVAudioPCMBuffer] = [:]
     private var front = 0
+    private var jingleNumber = 0
     private var fadeTask: Task<Void, Never>?
     private var isConnected = false
     private var isInBackground = false
@@ -144,8 +145,20 @@ final class MusicPlayer {
               let buffer = buffer(jingle.fileName), startEngine(format: buffer.format) else { return }
         jingleNode.stop()
         jingleNode.volume = jingle == .win ? 0.4 : 0.25
-        jingleNode.scheduleBuffer(buffer)
+        jingleNumber += 1
+        let number = jingleNumber
+        jingleNode.scheduleBuffer(buffer, completionCallbackType: .dataPlayedBack) { @Sendable [weak self] _ in
+            Task { @MainActor in self?.jingleEnded(number) }
+        }
         jingleNode.play()
+    }
+
+    /// A node stays "playing" after its sound ends, which would keep the engine running.
+    private func jingleEnded(_ number: Int) {
+        // Stopping an old jingle also reports it as ended.
+        guard number == jingleNumber else { return }
+        jingleNode.stop()
+        startFading()
     }
 
     // MARK: Playback

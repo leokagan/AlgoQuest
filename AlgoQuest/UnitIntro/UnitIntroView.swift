@@ -120,21 +120,31 @@ struct UnitIntroView: View {
     }
 
     private var footer: some View {
-        HStack(spacing: 6) {
-            ForEach(pager.scenes.indices, id: \.self) { index in
-                PixelBox(step: 2)
-                    .fill(index == pager.index ? Color.accentColor : Color(.systemGray3))
-                    .frame(width: 12, height: 12)
+        HStack(spacing: 12) {
+            HStack(spacing: 6) {
+                ForEach(pager.scenes.indices, id: \.self) { index in
+                    PixelBox(step: 2)
+                        .fill(index == pager.index ? Color.accentColor : Color(.systemGray3))
+                        .frame(width: 12, height: 12)
+                }
+                Label(pager.isLast ? "Swipe to play" : "Swipe to go on", systemImage: "hand.draw.fill")
+                    .font(.footnote.bold())
+                    .foregroundStyle(.primary)
+                    .padding(.leading, 8)
             }
-            Label(pager.isLast ? "Swipe to play" : "Swipe to go on", systemImage: "hand.draw.fill")
-                .font(.footnote.bold())
-                .foregroundStyle(Color(hex: PixelArt.ink))
-                .padding(.leading, 8)
+            .padding(10)
+            // A panel, because the sky behind can be light or dark.
+            .pixelPanel()
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Scene \(pager.index + 1) of \(pager.scenes.count)")
+            .accessibilityAction(named: "Next") { forward() }
+            .accessibilityAction(named: "Back") { back() }
+            Button { forward() } label: {
+                Text(pager.isLast ? "Play" : "Next").frame(minWidth: 60, minHeight: 22)
+            }
+            .buttonStyle(PixelButtonStyle(fill: Color(hex: 0xC2410C)))
+            .accessibilityIdentifier("next-intro")
         }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Scene \(pager.index + 1) of \(pager.scenes.count)")
-        .accessibilityAction(named: "Next") { forward() }
-        .accessibilityAction(named: "Back") { back() }
     }
 
     private func drop(at point: CGPoint) {

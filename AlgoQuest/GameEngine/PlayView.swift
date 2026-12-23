@@ -48,10 +48,14 @@ struct PlayView: View {
         }
         .onDisappear {
             drag.reset()
+            // The closure holds this view, and with it the session: without this every level leaks.
+            drag.onDrop = nil
             model.stop()
             voice.stop()
         }
         .onChange(of: model.speech) { speak() }
+        // Undo or Redo with a second finger must not leave a drag aimed at the old chart.
+        .onChange(of: model.document) { drag.reset() }
         .musicJingles(for: model.phase)
         .onChange(of: isVoiceOn) { isVoiceOn ? speak() : voice.stop() }
     }
@@ -60,13 +64,15 @@ struct PlayView: View {
 
     /// Teacher on top, toolbox left, workspace right, world below. Everything reaches the edges.
     private var padLayout: some View {
-        VStack(spacing: 3) {
-            teacher.background(Color(.secondarySystemGroupedBackground))
-            HStack(spacing: 3) {
-                toolbox
-                workspace
+        GeometryReader { area in
+            VStack(spacing: 3) {
+                teacher.background(Color(.secondarySystemGroupedBackground))
+                HStack(spacing: 3) {
+                    toolbox
+                    workspace
+                }
+                worldView.frame(height: area.size.height * 0.35)
             }
-            worldView.frame(height: 250)
         }
     }
 
@@ -108,7 +114,7 @@ struct PlayView: View {
             VStack(alignment: .leading, spacing: 8) {
                 // On a phone, feedback goes first so a long question cannot push it out of sight.
                 if feedbackFirst { speechText }
-                Text(model.level.question)
+                Text(model.level.question.keepingSumsTogether)
                     .font(.system(verticalSize == .compact ? .subheadline : .title2, design: .rounded, weight: .heavy))
                     .accessibilityIdentifier("question")
                 if !model.inputs.isEmpty {
@@ -128,15 +134,15 @@ struct PlayView: View {
     }
 
     private var speechText: some View {
-        Text(model.speech)
-            .font(.system(verticalSize == .compact ? .footnote : .body, design: .rounded))
-            .foregroundStyle(feedbackFirst || model.speech != model.level.lesson ? .primary : .secondary)
+        Text(model.speech.keepingSumsTogether)
+            .font(.system(verticalSize == .compact ? .subheadline : .body, design: .rounded))
+            .foregroundStyle(.primary)
             .accessibilityIdentifier("speech")
     }
 
     private var worldView: some View {
         GeometryReader { area in
-            SpriteView(scene: scene)
+            SpriteView(scene: scene, preferredFramesPerSecond: 30)
                 .accessibilityLabel("Game world")
                 .ignoresSafeArea(edges: [.horizontal, .bottom])
                 .onChange(of: area.safeAreaInsets.trailing, initial: true) { _, inset in scene.trailingInset = inset }
@@ -194,7 +200,11 @@ struct PlayView: View {
     }
 
     private func speak() {
-        if isVoiceOn { voice.speak(model.speech) }
+        if isVoiceOn {
+            voice.speak(model.speech)
+        } else {
+            AccessibilityNotification.Announcement(model.speech).post()
+        }
     }
 
     // MARK: Winning
@@ -220,5 +230,13 @@ struct PlayView: View {
         } else {
             path = [.map, .ending]
         }
+    }
+}
+
+extension String {
+    /// For showing only: a line never breaks inside a sum such as "5 + 3".
+    /// Speech keeps the original string, because voice clips are found by their exact text.
+    var keepingSumsTogether: String {
+        replacing(#/ (==|!=|>=|<=|\+|-|\*|/|%|=|>|<) /#) { "\u{00A0}\($0.1)\u{00A0}" }
     }
 }

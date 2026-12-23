@@ -6,11 +6,16 @@ struct WorkspaceView: View {
     let session: BlockDragSession
     @Binding var editedBlock: FlowchartBlock?
 
-    @State private var zoom: CGFloat = 1
+    /// `nil` until the child zooms.
+    @State private var chosenZoom: CGFloat?
     @GestureState private var pinch: CGFloat = 1
     /// The block picked up with VoiceOver or Switch Control, waiting for a place.
     @State private var pickedID: UUID?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.verticalSizeClass) private var verticalSize
+
+    /// Bigger to start with on an iPad.
+    private var zoom: CGFloat { chosenZoom ?? (verticalSize == .compact ? 1 : 1.4) }
 
     private var scale: CGFloat { min(max(zoom * pinch, 0.5), 1.6) }
 
@@ -45,11 +50,12 @@ struct WorkspaceView: View {
         .gesture(
             MagnifyGesture()
                 .updating($pinch) { value, state, _ in state = value.magnification }
-                .onEnded { zoom = min(max(zoom * $0.magnification, 0.5), 1.6) }
+                .onEnded { chosenZoom = min(max(zoom * $0.magnification, 0.5), 1.6) }
         )
         .background(Color(.systemBackground))
         .overlay(alignment: .bottomTrailing) { zoomButtons }
         .overlay(alignment: .bottomLeading) { trash }
+        .overlay(alignment: .top) { nudgeBubble }
     }
 
     private func chart(_ layout: FlowLayout) -> some View {
@@ -72,7 +78,31 @@ struct WorkspaceView: View {
                     slotView(slot.slot)
                         .placed(at: slot.center, size: CGSize(width: 44, height: 40))
                 }
+                if showsDropHint, let slot = layout.slots.first {
+                    DropHint(isHighlighted: session.isNudging)
+                        .placed(at: slot.center, size: CGSize(width: 116, height: 34))
+                }
             }
+        }
+    }
+
+    /// An empty chart says where the first block goes. A drag shows the "+" marks instead.
+    private var showsDropHint: Bool {
+        model.canEdit && model.document.nodes.isEmpty && !session.isDragging
+    }
+
+    @ViewBuilder
+    private var nudgeBubble: some View {
+        if session.isNudging {
+            Text("Drag me to the arrow!")
+                .font(.system(.headline, design: .rounded))
+                .padding(.horizontal, 14)
+                .padding(.vertical, 8)
+                .foregroundStyle(.white)
+                .background(Color.accentColor, in: PixelBox(step: 3))
+                .padding(8)
+                .allowsHitTesting(false)
+                .onAppear { AccessibilityNotification.Announcement("Drag me to the arrow!").post() }
         }
     }
 
@@ -124,6 +154,7 @@ struct WorkspaceView: View {
     private func slotView(_ slot: FlowSlot) -> some View {
         let isTargeted = session.target == slot
         let isShown = session.isDragging && session.slots.contains { $0.slot == slot }
+            || session.isNudging && !showsDropHint
         return ZStack {
             Color.clear
             Image(systemName: "plus.circle.fill")
@@ -171,7 +202,7 @@ struct WorkspaceView: View {
     // MARK: Arrows
 
     private func draw(_ layout: FlowLayout, in context: GraphicsContext) {
-        let color = GraphicsContext.Shading.color(Color(.darkGray))
+        let color = GraphicsContext.Shading.color(Color(.systemGray))
         for line in layout.lines {
             context.stroke(Path { $0.addLines(line.points) }, with: color, lineWidth: 2.5)
             guard line.hasArrow, let tip = line.points.last, let from = line.points.dropLast().last else { continue }
@@ -193,17 +224,43 @@ struct WorkspaceView: View {
 
     private var zoomButtons: some View {
         HStack(spacing: 0) {
-            Button { withAnimation { zoom = max(zoom - 0.2, 0.5) } } label: {
-                Image(systemName: "minus.magnifyingglass").frame(width: 44, height: 40)
+            Button { withAnimation { chosenZoom = max(zoom - 0.2, 0.5) } } label: {
+                Image(systemName: "minus.magnifyingglass").frame(width: 44, height: 44)
             }
             .accessibilityLabel("Zoom out")
-            Button { withAnimation { zoom = min(zoom + 0.2, 1.6) } } label: {
-                Image(systemName: "plus.magnifyingglass").frame(width: 44, height: 40)
+            Button { withAnimation { chosenZoom = min(zoom + 0.2, 1.6) } } label: {
+                Image(systemName: "plus.magnifyingglass").frame(width: 44, height: 44)
             }
             .accessibilityLabel("Zoom in")
         }
         .background(.thinMaterial, in: Capsule())
         .padding(8)
+    }
+}
+
+/// The dashed "Drop here" box. It pulses a few times and then stays still, to save power.
+private struct DropHint: View {
+    let isHighlighted: Bool
+    @State private var isPulsing = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        Text("Drop here")
+            .font(.system(size: 14, weight: .bold, design: .rounded))
+            .foregroundStyle(isHighlighted ? Color.white : Color.accentColor)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(isHighlighted ? Color.accentColor : Color(.systemBackground), in: RoundedRectangle(cornerRadius: 8))
+            .overlay {
+                RoundedRectangle(cornerRadius: 8)
+                    .strokeBorder(Color.accentColor, style: StrokeStyle(lineWidth: 2, dash: [6, 4]))
+            }
+            .scaleEffect(isPulsing ? 1.08 : 1)
+            .onAppear {
+                guard !reduceMotion else { return }
+                withAnimation(.easeInOut(duration: 0.7).repeatCount(9, autoreverses: true)) { isPulsing = true }
+            }
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
     }
 }
 

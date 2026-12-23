@@ -23,6 +23,7 @@ final class PlatformScene: SKScene {
     private var coins: [SKSpriteNode] = []
     private var door = SKSpriteNode()
     private var bubble: SKNode?
+    private var idleFrames = 0
 
     init(world: World, reduceMotion: Bool) {
         self.world = world
@@ -47,7 +48,29 @@ final class PlatformScene: SKScene {
         rebuild()
     }
 
+    // MARK: Resting
+
+    /// Nothing is redrawn while nothing moves, which saves the battery while the child thinks.
+    func wake() {
+        idleFrames = 0
+        view?.isPaused = false
+    }
+
+    override func didMove(to view: SKView) {
+        super.didMove(to: view)
+        wake()
+    }
+
+    override func didFinishUpdate() {
+        super.didFinishUpdate()
+        func moves(_ node: SKNode) -> Bool { node.hasActions() || node.children.contains(where: moves) }
+        idleFrames = moves(self) ? 0 : idleFrames + 1
+        // A few still frames first, so the last change is on screen.
+        if idleFrames > 2 { view?.isPaused = true }
+    }
+
     func handle(_ event: WorldEvent) {
+        wake()
         switch event {
         case .reset(let coins):
             coinCount = max(coins, 1)
@@ -74,7 +97,7 @@ final class PlatformScene: SKScene {
 
     private var ground: CGFloat { size.height * 0.2 }
     private var playWidth: CGFloat { size.width - trailingInset }
-    private var unit: CGFloat { min(size.height * 0.24, 56) }
+    private var unit: CGFloat { min(size.height * 0.24, 96) }
 
     private func platformPosition(_ index: Int) -> CGPoint {
         let left = playWidth * 0.2, right = playWidth * 0.78
@@ -135,6 +158,7 @@ final class PlatformScene: SKScene {
         robotSprite.size = CGSize(width: unit * 0.75 * 1.1, height: unit * 1.1)
         showRobot(hasWon ? .happy : .calm)
         robot.position = hasWon ? doorPosition : collected == 0 ? startPosition : platformPosition(collected - 1)
+        wake()
     }
 
     private func buildSky(_ theme: WorldTheme) {
@@ -179,10 +203,16 @@ final class PlatformScene: SKScene {
 
     /// Nearest-neighbour filtering keeps the pixels sharp.
     private static func texture(_ image: UIImage) -> SKTexture {
+        // `PixelArt` keeps every image, so each one needs only one texture.
+        let key = ObjectIdentifier(image)
+        if let cached = textures[key] { return cached }
         let texture = SKTexture(image: image)
         texture.filteringMode = .nearest
+        textures[key] = texture
         return texture
     }
+
+    private static var textures: [ObjectIdentifier: SKTexture] = [:]
 
     private func showRobot(_ face: PixelArt.Face, isJumping: Bool = false) {
         robotSprite.texture = Self.texture(PixelArt.robot(face, isJumping: isJumping))
@@ -248,13 +278,13 @@ final class PlatformScene: SKScene {
         }
     }
 
-    /// Only the coin to get next moves, so the eye goes there.
+    /// Only the coin to get next moves, so the eye goes there. It spins a few times, then the scene rests.
     private func highlightNextCoin() {
         guard !reduceMotion, coins.indices.contains(collected) else { return }
         let frames = PixelArt.coin.map(Self.texture)
-        coins[collected].run(.repeatForever(.sequence([
+        coins[collected].run(.repeat(.sequence([
             .animate(with: [frames[1], frames[2], frames[1], frames[0]], timePerFrame: 0.12), .wait(forDuration: 1.6)
-        ])), withKey: "next")
+        ]), count: 3), withKey: "next")
     }
 
     private func scrollHills(to x: CGFloat) {

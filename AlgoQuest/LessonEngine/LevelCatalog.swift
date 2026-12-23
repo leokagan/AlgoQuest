@@ -132,29 +132,6 @@ enum LevelCatalog {
             ]
         ),
         Level(
-            id: 16, world: .decisions, title: "Free Ice Cream",
-            lesson: "OR is True when at least one side is True. AND is True only when both sides are True.",
-            question: "Fix my ice cream stand. Input an age. Under 6 or over 60 gets Free. Everyone else gets Pay.",
-            hints: [
-                "Run it. Can one age be under 6 and also over 60?",
-                "Look at the word in the middle of the If question.",
-                "Change AND to OR."
-            ],
-            tools: variableTools + [.ifBlock], required: [.ifBlock],
-            starter: [
-                .declare("age"),
-                .input("age"),
-                .when("age < 6 AND age > 60", [.output("\"Free\"")], [.output("\"Pay\"")])
-            ],
-            cases: [
-                TestCase(inputs: ["4"], outputs: ["Free"]),
-                TestCase(inputs: ["30"], outputs: ["Pay"]),
-                TestCase(inputs: ["70"], outputs: ["Free"]),
-                TestCase(inputs: ["6"], outputs: ["Pay"]),
-                TestCase(inputs: ["60"], outputs: ["Pay"])
-            ]
-        ),
-        Level(
             id: 8, world: .decisions, title: "The Bigger One",
             lesson: "Compare with > and <. Use == to check if two things are equal.",
             question: "Input two numbers. Output the bigger one.",
@@ -181,7 +158,32 @@ enum LevelCatalog {
             tools: variableTools + [.ifBlock], required: [.ifBlock],
             cases: [
                 TestCase(inputs: ["8"], outputs: ["Even"]),
-                TestCase(inputs: ["5"], outputs: ["Odd"])
+                TestCase(inputs: ["5"], outputs: ["Odd"]),
+                TestCase(inputs: ["3"], outputs: ["Odd"]),
+                TestCase(inputs: ["12"], outputs: ["Even"])
+            ]
+        ),
+        Level(
+            id: 16, world: .decisions, title: "Free Ice Cream",
+            lesson: "OR is True when at least one side is True. AND is True only when both sides are True.",
+            question: "Fix my ice cream stand. Input an age. Under 6 or over 60 gets Free. Everyone else gets Pay.",
+            hints: [
+                "Run it. Can one age be under 6 and also over 60?",
+                "Look at the word in the middle of the If question.",
+                "Change AND to OR."
+            ],
+            tools: variableTools + [.ifBlock], required: [.ifBlock],
+            starter: [
+                .declare("age"),
+                .input("age"),
+                .when("age < 6 AND age > 60", [.output("\"Free\"")], [.output("\"Pay\"")])
+            ],
+            cases: [
+                TestCase(inputs: ["4"], outputs: ["Free"]),
+                TestCase(inputs: ["30"], outputs: ["Pay"]),
+                TestCase(inputs: ["70"], outputs: ["Free"]),
+                TestCase(inputs: ["6"], outputs: ["Pay"]),
+                TestCase(inputs: ["60"], outputs: ["Pay"])
             ]
         ),
         Level(
@@ -191,7 +193,7 @@ enum LevelCatalog {
             hints: [
                 "One input is text and one is a number. Pick each type.",
                 "Declare a String weather and an Integer hours. Input weather first.",
-                "Ask weather == \"sunny\" AND hours >= 2."
+                "Ask weather == \"sunny\" AND hours >= 2. Use small letters."
             ],
             tools: variableTools + [.ifBlock], required: [.ifBlock],
             cases: [
@@ -220,7 +222,7 @@ enum LevelCatalog {
             hints: [
                 "Before the loop, declare n and set it to 3.",
                 "Repeat while n > 0.",
-                "In the loop, output n, then assign n = n - 1. After the loop, output \"Go!\"."
+                "In the loop, output n, then set n to n - 1. After the loop, output \"Go!\"."
             ],
             tools: variableTools + [.whileLoop], required: [.whileLoop],
             cases: [TestCase(outputs: ["3", "2", "1", "Go!"])]
@@ -230,9 +232,9 @@ enum LevelCatalog {
             lesson: "A loop can build up an answer. Start a total at 0 and add to it each time.",
             question: "Input n. Output the total of all numbers from 1 to n. For 4, that is 1 + 2 + 3 + 4 = 10.",
             hints: [
-                "Declare n and total. Set total to 0.",
+                "Declare n and total. Use Input n. Set total to 0.",
                 "Loop with i from 1 to n.",
-                "In the loop, assign total = total + i. After the loop, output total."
+                "In the loop, set total to total + i. After the loop, output total."
             ],
             tools: variableTools + [.forLoop, .whileLoop],
             cases: [
@@ -247,7 +249,7 @@ enum LevelCatalog {
             hints: [
                 "Press Step. What happens to each price?",
                 "Each price must be added to total inside the loop.",
-                "Under Input snack, drag an Assignment: total = total + snack."
+                "Under Input snack, drag an Assignment. Set total to total + snack."
             ],
             tools: variableTools + [.forLoop],
             starter: [
@@ -268,7 +270,7 @@ enum LevelCatalog {
             question: "Input a word. While it is not open, output No and input a new word. After the loop, output Welcome",
             hints: [
                 "Get the first word before the loop starts.",
-                "Declare a String word. Repeat while word != \"open\".",
+                "Declare a String word. Repeat while word != \"open\". Use small letters.",
                 "In the loop, output \"No\", then Input word again. Put \"Welcome\" after the loop."
             ],
             tools: variableTools + [.whileLoop], required: [.whileLoop],
@@ -313,7 +315,8 @@ enum LevelCatalog {
             tools: variableTools + [.ifBlock, .forLoop, .whileLoop], required: [.ifBlock],
             cases: [
                 TestCase(inputs: ["4"], outputs: ["Step", "Jump", "Step", "Jump"]),
-                TestCase(inputs: ["3"], outputs: ["Step", "Jump", "Step"])
+                TestCase(inputs: ["3"], outputs: ["Step", "Jump", "Step"]),
+                TestCase(inputs: ["6"], outputs: ["Step", "Jump", "Step", "Jump", "Step", "Jump"])
             ]
         )
     ]

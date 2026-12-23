@@ -18,6 +18,13 @@ struct BlockEditorView: View {
         let chip: String
         let number: Int
     }
+    /// Where the typed words go.
+    @State private var wordsTarget: Binding<String>?
+    @State private var words = ""
+    @State private var wordsReplace = false
+
+    /// The chip that asks for text and adds the quote marks itself.
+    static let wordsChip = "\" \""
     private static let operators = ["+", "-", "*", "/", "%", ">", "<", ">=", "<=", "=="]
     private static let logic = ["!=", "AND", "OR"]
 
@@ -50,6 +57,21 @@ struct BlockEditorView: View {
             }
         }
         .overlay { chipGhost }
+        .alert("Type your words", isPresented: Binding(
+            get: { wordsTarget != nil }, set: { if !$0 { wordsTarget = nil } }
+        )) {
+            TextField("Words", text: $words)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+            Button("Add") {
+                if let wordsTarget {
+                    wordsTarget.wrappedValue = Self.adding(words: words, to: wordsTarget.wrappedValue, replaces: wordsReplace)
+                }
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("I add the quote marks.")
+        }
         .sensoryFeedback(.impact, trigger: lifts)
         .sensoryFeedback(.selection, trigger: targetField) { _, new in new != nil }
         // Swiping the sheet away keeps the changes too.
@@ -66,13 +88,16 @@ struct BlockEditorView: View {
             }
         case .assignment:
             field("Variable", "coins", text($block.variableName), chips: variables, replaces: true)
-            field("Value", "10", text($block.expression), chips: variables + Self.operators)
+            field("Value", "10", text($block.expression), chips: [Self.wordsChip] + variables + Self.operators)
         case .read:
             field("Variable", "n", text($block.variableName), chips: variables, replaces: true)
         case .write:
-            field("What should I say?", "\"Hello\" or n + 1", text($block.expression), chips: ["\" \""] + variables + Self.operators)
+            field("What should I say?", "\"Hello\" or n + 1", text($block.expression), chips: [Self.wordsChip] + variables + Self.operators)
         case .ifBlock, .whileLoop:
-            field("Question", "n > 5", text($block.condition), chips: variables + Self.operators + Self.logic)
+            field(
+                "Question", "n > 5", text($block.condition),
+                chips: [Self.wordsChip] + variables + Self.operators + Self.logic
+            )
         case .forLoop:
             let loop = Binding(
                 get: { block.forLoop ?? ForLoopSettings(counter: "", start: "1", end: "") },
@@ -109,14 +134,16 @@ struct BlockEditorView: View {
             .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { fieldFrames[title] = $0 }
             .onChange(of: chipDrop) { _, drop in
                 guard let drop, drop.field == title else { return }
-                text.wrappedValue = Self.applying(drop.chip, to: text.wrappedValue, replaces: replaces)
+                use(drop.chip, in: text, replaces: replaces)
             }
             if !chips.isEmpty {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack {
                         ForEach(chips, id: \.self) { chip in
-                            let tap = { text.wrappedValue = Self.applying(chip, to: text.wrappedValue, replaces: replaces) }
-                            Button(Self.chipTitle(chip), action: tap)
+                            let tap = { use(chip, in: text, replaces: replaces) }
+                            Button(action: tap) {
+                                Text(Self.chipTitle(chip)).frame(minWidth: 44, minHeight: 44)
+                            }
                                 .buttonStyle(.bordered)
                                 .font(.system(.body, design: .monospaced))
                                 .overlay {
@@ -141,7 +168,7 @@ struct BlockEditorView: View {
     }
 
     private static func chipTitle(_ chip: String) -> String {
-        chip == "\" \"" ? "\"text\"" : chip
+        chip == wordsChip ? "Words" : chip
     }
 
     private var targetField: String? {
@@ -177,10 +204,49 @@ struct BlockEditorView: View {
         .accessibilityHidden(true)
     }
 
-    private static func applying(_ chip: String, to text: String, replaces: Bool) -> String {
+    private func use(_ chip: String, in text: Binding<String>, replaces: Bool) {
+        guard chip == Self.wordsChip else {
+            text.wrappedValue = Self.applying(chip, to: text.wrappedValue, replaces: replaces)
+            return
+        }
+        // Words already typed without quote marks are offered back, to be replaced.
+        let typed = Self.unquotedWords(in: text.wrappedValue, variables: variables)
+        words = typed ?? ""
+        wordsReplace = replaces || typed != nil
+        wordsTarget = text
+    }
+
+    /// The field's text if it is plain words: no quote marks, no sum and not a variable.
+    static func unquotedWords(in text: String, variables: [String]) -> String? {
+        let text = text.trimmingCharacters(in: .whitespaces)
+        let isSum = text.contains { "+-*/%<>=&\"“”„".contains($0) }
+            || text.split(separator: " ").contains { logic.contains($0.uppercased()) }
+        return !isSum && text.contains(where: \.isLetter) && !variables.contains(text) ? text : nil
+    }
+
+    static func adding(words: String, to text: String, replaces: Bool) -> String {
+        let clean = words.filter { !"\"“”„\\".contains($0) }
+        guard !clean.isEmpty else { return text }
+        let start = text.trimmingCharacters(in: .whitespaces)
+        return replaces || start.isEmpty ? "\"\(clean)\"" : "\(start) \"\(clean)\""
+    }
+
+    /// AND and OR take the place of one that is there. Quoted text is left alone.
+    private static func swappingLogic(in text: String, with chip: String) -> String? {
+        let pattern = #"\b(?i:AND|OR)\b"#
+        var parts = text.components(separatedBy: "\"")
+        var found = false
+        for index in stride(from: 0, to: parts.count, by: 2)
+        where parts[index].range(of: pattern, options: .regularExpression) != nil {
+            parts[index] = parts[index].replacingOccurrences(of: pattern, with: chip, options: .regularExpression)
+            found = true
+        }
+        return found ? parts.joined(separator: "\"") : nil
+    }
+
+    static func applying(_ chip: String, to text: String, replaces: Bool) -> String {
         if replaces { return chip }
-        // The "text" chip puts quote marks around what is already written.
-        if chip == "\" \"" { return "\"" + text.replacingOccurrences(of: "\"", with: "") + "\"" }
+        if chip == "AND" || chip == "OR", let swapped = swappingLogic(in: text, with: chip) { return swapped }
         let start = text.trimmingCharacters(in: .whitespaces)
         return start.isEmpty ? chip : start + " " + chip + ((operators + logic).contains(chip) ? " " : "")
     }
@@ -200,7 +266,7 @@ struct BlockEditorView: View {
         case .declare: "Makes a new variable: a box with a name."
         case .assignment: "Puts a value into a variable."
         case .read: "Asks for a value and keeps it in a variable."
-        case .write: "Says something. Put text in \"quote marks\"."
+        case .write: "Says something. Text goes in \"quote marks\": tap Words."
         case .ifBlock: "Asks a question. True goes right, False goes left."
         case .whileLoop: "Repeats while the question is True."
         case .forLoop: "Counts, and repeats for each number."

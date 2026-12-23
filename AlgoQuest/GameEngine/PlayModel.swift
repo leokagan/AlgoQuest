@@ -208,7 +208,9 @@ final class PlayModel {
         default:
             break
         }
-        fail(LevelChecker.message(for: error, inputCount: playedCase.inputs.count))
+        fail(LevelChecker.message(
+            for: error, inputCount: playedCase.inputs.count, graph: document.graph, level: level
+        ))
     }
 
     private func fail(_ message: String) {

@@ -77,7 +77,7 @@ struct FlowDocument: Codable, Hashable, Sendable {
     /// Moves a block with everything inside it. A block cannot move into itself.
     mutating func move(_ id: UUID, to slot: FlowSlot) {
         guard let origin = location(of: id) else { return }
-        if let parent = slot.parent, node(id)?.contains(parent) == true { return }
+        if let parent = slot.parent, node(parent) == nil || node(id)?.contains(parent) == true { return }
         guard let node = remove(id) else { return }
 
         var target = slot

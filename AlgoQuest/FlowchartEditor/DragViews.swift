@@ -13,6 +13,8 @@ final class BlockDragSession {
     private(set) var isOverTrash = false
     private(set) var isReturning = false
     private(set) var lifts = 0
+    /// A toolbox block was tapped: show how blocks are added.
+    private(set) var isNudging = false
     private(set) var blockSize = CGSize(width: 130, height: 48)
     var scale: CGFloat = 1
 
@@ -24,6 +26,7 @@ final class BlockDragSession {
     @ObservationIgnored private var start: CGPoint = .zero
     @ObservationIgnored private var finger: CGPoint = .zero
     @ObservationIgnored private var scrolling: Task<Void, Never>?
+    @ObservationIgnored private var nudging: Task<Void, Never>?
 
     /// The ghost sits above the finger, so the finger does not hide it.
     private static let lift: CGFloat = 28
@@ -34,6 +37,15 @@ final class BlockDragSession {
     var ghostCenter: CGPoint {
         guard !isOverTrash, let slot = slots.first(where: { $0.slot == target }) else { return point }
         return DragLogic.screenPoint(slot.center, chartOrigin: chartOrigin, scale: scale)
+    }
+
+    func nudge() {
+        isNudging = true
+        nudging?.cancel()
+        nudging = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(2.5))
+            if !Task.isCancelled { self?.isNudging = false }
+        }
     }
 
     func begin(_ drag: BlockDrag, at location: CGPoint, in document: FlowDocument) -> Bool {
@@ -48,6 +60,7 @@ final class BlockDragSession {
             blockSize = shape.frame.size
         }
         slots = DragLogic.targets(for: drag, in: document)
+        isNudging = false
         item = drag
         isReturning = false
         start = location

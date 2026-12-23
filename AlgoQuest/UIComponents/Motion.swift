@@ -1,7 +1,7 @@
 import SwiftUI
 
 extension View {
-    /// Slowly moves back and forth. Stays still with Reduce Motion.
+    /// Slowly moves back and forth a few times, then rests to save power. Stays still with Reduce Motion.
     func drifting(by distance: CGFloat, duration: Double, vertical: Bool = false) -> some View {
         modifier(Drift(distance: distance, duration: duration, vertical: vertical))
     }
@@ -17,17 +17,15 @@ private struct Drift: ViewModifier {
     let duration: Double
     let vertical: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var moved = false
 
     func body(content: Content) -> some View {
-        if reduceMotion {
-            content
-        } else {
-            content.phaseAnimator([false, true]) { view, moved in
-                view.offset(x: !vertical && moved ? distance : 0, y: vertical && moved ? -distance : 0)
-            } animation: { _ in
-                .easeInOut(duration: duration)
+        content
+            .offset(x: !vertical && moved ? distance : 0, y: vertical && moved ? -distance : 0)
+            .onAppear {
+                guard !reduceMotion else { return }
+                withAnimation(.easeInOut(duration: duration).repeatCount(5, autoreverses: true)) { moved = true }
             }
-        }
     }
 }
 
