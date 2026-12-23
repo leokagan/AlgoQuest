@@ -27,7 +27,7 @@ struct PlayView: View {
         .padding(.bottom, 8)
         .background(Color(.systemGroupedBackground))
         .overlay { winOverlay }
-        .navigationTitle("\(model.level.id). \(model.level.title)")
+        .navigationTitle("\(model.level.number). \(model.level.title)")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { toolbar }
         .sheet(item: $editedBlock) { block in

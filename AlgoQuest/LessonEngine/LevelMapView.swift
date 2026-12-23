@@ -67,7 +67,7 @@ struct LevelMapView: View {
         let isCurrent = progress.currentLevel == level
         return NavigationLink(value: AppRoute.level(level)) {
             HStack {
-                Text("\(level.id)")
+                Text("\(level.number)")
                     .font(.headline)
                     .frame(width: 32, height: 32)
                     .foregroundStyle(.white)

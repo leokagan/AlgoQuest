@@ -1,13 +1,14 @@
 enum LevelCatalog {
     private static let variableTools: [BlockType] = [.declare, .assignment, .read, .write]
 
+    /// In playing order. New levels get new ids; old ids must keep their level.
     static let levels: [Level] = [
         Level(
             id: 1, world: .basics, title: "Say Hello",
             lesson: "Hi! I'm Bolt. An algorithm runs from Start to End. An Output block makes me speak!",
             question: "Make me say Hello.",
             hints: [
-                "Tap Output in the toolbox, then tap the + on the arrow.",
+                "Drag an Output block onto the arrow.",
                 "Text needs quote marks around it.",
                 "Write \"Hello\" in the Output block."
             ],
@@ -25,6 +26,25 @@ enum LevelCatalog {
             ],
             tools: [.write],
             cases: [TestCase(outputs: ["1", "2", "3"])]
+        ),
+        Level(
+            id: 14, world: .basics, title: "Mixed-Up Morning",
+            lesson: "Oh no, my blocks got mixed up! I run them from top to bottom. You can drag a block to a new place.",
+            question: "Fix my morning. Output Wake up, then Eat, then Play.",
+            hints: [
+                "Press Step and watch which block runs first.",
+                "One block is too high. Which thing must happen first?",
+                "Drag the Wake up block above the Eat block."
+            ],
+            tools: [.write],
+            starter: [
+                .output("\"Eat\""),
+                .output("\"Wake up\""),
+                .output("\"Play\"")
+            ],
+            cases: [
+                TestCase(outputs: ["Wake up", "Eat", "Play"])
+            ]
         ),
         Level(
             id: 3, world: .basics, title: "Door Codes",
@@ -66,6 +86,21 @@ enum LevelCatalog {
             ]
         ),
         Level(
+            id: 15, world: .variables, title: "Name Badge",
+            lesson: "A String variable holds text, like a name. The + sign can glue text together.",
+            question: "Input a name. Output Hi, a space, and the name. For Mia, output Hi Mia",
+            hints: [
+                "You need a variable for the name. Which type holds text?",
+                "Declare a String called name, then drag in an Input block.",
+                "Output \"Hi \" + name. Keep the space inside the quotes."
+            ],
+            tools: variableTools, required: [.read],
+            cases: [
+                TestCase(inputs: ["Mia"], outputs: ["Hi Mia"]),
+                TestCase(inputs: ["Leo"], outputs: ["Hi Leo"])
+            ]
+        ),
+        Level(
             id: 6, world: .variables, title: "Garden Size",
             lesson: "You can use as many variables as you like. Good names make them easy to remember.",
             question: "Input the width and then the height of a garden. Output its area (width * height).",
@@ -97,6 +132,29 @@ enum LevelCatalog {
             ]
         ),
         Level(
+            id: 16, world: .decisions, title: "Free Ice Cream",
+            lesson: "OR is True when at least one side is True. AND is True only when both sides are True.",
+            question: "Fix my ice cream stand. Input an age. Under 6 or over 60 gets Free. Everyone else gets Pay.",
+            hints: [
+                "Run it. Can one age be under 6 and also over 60?",
+                "Look at the word in the middle of the If question.",
+                "Change AND to OR."
+            ],
+            tools: variableTools + [.ifBlock], required: [.ifBlock],
+            starter: [
+                .declare("age"),
+                .input("age"),
+                .when("age < 6 AND age > 60", [.output("\"Free\"")], [.output("\"Pay\"")])
+            ],
+            cases: [
+                TestCase(inputs: ["4"], outputs: ["Free"]),
+                TestCase(inputs: ["30"], outputs: ["Pay"]),
+                TestCase(inputs: ["70"], outputs: ["Free"]),
+                TestCase(inputs: ["6"], outputs: ["Pay"]),
+                TestCase(inputs: ["60"], outputs: ["Pay"])
+            ]
+        ),
+        Level(
             id: 8, world: .decisions, title: "The Bigger One",
             lesson: "Compare with > and <. Use == to check if two things are equal.",
             question: "Input two numbers. Output the bigger one.",
@@ -124,6 +182,23 @@ enum LevelCatalog {
             cases: [
                 TestCase(inputs: ["8"], outputs: ["Even"]),
                 TestCase(inputs: ["5"], outputs: ["Odd"])
+            ]
+        ),
+        Level(
+            id: 17, world: .decisions, title: "Picnic Day",
+            lesson: "One If can check two things. Join them with AND when both must be True.",
+            question: "Input the weather, then your free hours. If it is sunny and you have 2 or more hours, output Picnic. If not, output Home.",
+            hints: [
+                "One input is text and one is a number. Pick each type.",
+                "Declare a String weather and an Integer hours. Input weather first.",
+                "Ask weather == \"sunny\" AND hours >= 2."
+            ],
+            tools: variableTools + [.ifBlock], required: [.ifBlock],
+            cases: [
+                TestCase(inputs: ["sunny", "3"], outputs: ["Picnic"]),
+                TestCase(inputs: ["rainy", "5"], outputs: ["Home"]),
+                TestCase(inputs: ["sunny", "1"], outputs: ["Home"]),
+                TestCase(inputs: ["sunny", "2"], outputs: ["Picnic"])
             ]
         ),
         Level(
@@ -166,6 +241,67 @@ enum LevelCatalog {
             ]
         ),
         Level(
+            id: 18, world: .loops, title: "Snack Shop",
+            lesson: "A loop can ask for a new value each time. Add each one to a total.",
+            question: "Finish my shop. It inputs 3 snack prices. Make it output their total.",
+            hints: [
+                "Press Step. What happens to each price?",
+                "Each price must be added to total inside the loop.",
+                "Under Input snack, drag an Assignment: total = total + snack."
+            ],
+            tools: variableTools + [.forLoop],
+            starter: [
+                .declare("snack"),
+                .declare("total"),
+                .set("total", "0"),
+                .count("i", to: "3", [.input("snack")]),
+                .output("total")
+            ],
+            cases: [
+                TestCase(inputs: ["2", "5", "1"], outputs: ["8"]),
+                TestCase(inputs: ["4", "4", "6"], outputs: ["14"])
+            ]
+        ),
+        Level(
+            id: 19, world: .loops, title: "Secret Door",
+            lesson: "A While block is great when you don't know how many tries it takes.",
+            question: "Input a word. While it is not open, output No and input a new word. After the loop, output Welcome",
+            hints: [
+                "Get the first word before the loop starts.",
+                "Declare a String word. Repeat while word != \"open\".",
+                "In the loop, output \"No\", then Input word again. Put \"Welcome\" after the loop."
+            ],
+            tools: variableTools + [.whileLoop], required: [.whileLoop],
+            cases: [
+                TestCase(inputs: ["cat", "open"], outputs: ["No", "Welcome"]),
+                TestCase(inputs: ["sun", "hat", "open"], outputs: ["No", "No", "Welcome"]),
+                TestCase(inputs: ["open"], outputs: ["Welcome"])
+            ]
+        ),
+        Level(
+            id: 20, world: .final, title: "The Broken Lock",
+            lesson: "The castle lock is broken! Good coders test, find the bug, and fix it. There may be more than one.",
+            question: "Fix my lock. Input n. Output the total of the even numbers from 1 to n. For 6, that is 2 + 4 + 6 = 12.",
+            hints: [
+                "Press Step and watch total. When does it go back to 0?",
+                "Set total to 0 only once, before the loop. Then check the If question.",
+                "Even numbers have i % 2 == 0."
+            ],
+            tools: variableTools + [.ifBlock, .forLoop],
+            starter: [
+                .declare("n"),
+                .declare("total"),
+                .input("n"),
+                .count("i", to: "n", [.set("total", "0"), .when("i % 2 == 1", [.set("total", "total + i")], [])]),
+                .output("total")
+            ],
+            cases: [
+                TestCase(inputs: ["6"], outputs: ["12"]),
+                TestCase(inputs: ["5"], outputs: ["6"]),
+                TestCase(inputs: ["8"], outputs: ["20"])
+            ]
+        ),
+        Level(
             id: 13, world: .final, title: "The Star Castle",
             lesson: "This is the last door! It needs everything you learned: Input, a loop and an If.",
             question: "Input n. Count from 1 to n. For even numbers output Jump, for odd numbers output Step.",
@@ -187,6 +323,36 @@ enum LevelCatalog {
     }
 
     static func next(after level: Level) -> Level? {
-        levels.first { $0.id == level.id + 1 }
+        levels.drop { $0.id != level.id }.dropFirst().first
+    }
+}
+
+extension Level {
+    /// The number shown to the player: the place in the playing order.
+    var number: Int {
+        (LevelCatalog.levels.firstIndex { $0.id == id } ?? 0) + 1
+    }
+}
+
+/// Short names for writing starter flowcharts.
+extension FlowNode {
+    static func declare(_ name: String) -> FlowNode {
+        // Every starter variable is a number.
+        FlowNode(block: FlowchartBlock(type: .declare, variableName: name, dataType: .integer))
+    }
+    static func set(_ name: String, _ value: String) -> FlowNode {
+        FlowNode(block: FlowchartBlock(type: .assignment, variableName: name, expression: value))
+    }
+    static func input(_ name: String) -> FlowNode {
+        FlowNode(block: FlowchartBlock(type: .read, variableName: name))
+    }
+    static func output(_ value: String) -> FlowNode {
+        FlowNode(block: FlowchartBlock(type: .write, expression: value))
+    }
+    static func when(_ condition: String, _ yes: [FlowNode], _ no: [FlowNode]) -> FlowNode {
+        FlowNode(block: FlowchartBlock(type: .ifBlock, condition: condition), inner: yes, otherwise: no)
+    }
+    static func count(_ name: String, to end: String, _ body: [FlowNode]) -> FlowNode {
+        FlowNode(block: FlowchartBlock(type: .forLoop, forLoop: ForLoopSettings(counter: name, start: "1", end: end)), inner: body)
     }
 }

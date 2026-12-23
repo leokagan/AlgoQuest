@@ -4,8 +4,8 @@ import Testing
 
 /// Model answers prove that every level can be solved with its own toolbox.
 enum Solutions {
-    static func declare(_ name: String) -> FlowNode {
-        FlowNode(block: FlowchartBlock(type: .declare, variableName: name, dataType: .integer))
+    static func declare(_ name: String, _ type: DataType = .integer) -> FlowNode {
+        FlowNode(block: FlowchartBlock(type: .declare, variableName: name, dataType: type))
     }
     static func set(_ name: String, _ value: String) -> FlowNode {
         FlowNode(block: FlowchartBlock(type: .assignment, variableName: name, expression: value))
@@ -42,7 +42,18 @@ enum Solutions {
             12: [declare("n"), declare("total"), input("n"), set("total", "0"),
                  count("i", to: "n", [set("total", "total + i")]), output("total")],
             13: [declare("n"), input("n"),
-                 count("i", to: "n", [when("i % 2 == 0", [output("\"Jump\"")], [output("\"Step\"")])])]
+                 count("i", to: "n", [when("i % 2 == 0", [output("\"Jump\"")], [output("\"Step\"")])])],
+            14: [output("\"Wake up\""), output("\"Eat\""), output("\"Play\"")],
+            15: [declare("name", .string), input("name"), output("\"Hi \" + name")],
+            16: [declare("age"), input("age"), when("age < 6 OR age > 60", [output("\"Free\"")], [output("\"Pay\"")])],
+            17: [declare("weather", .string), declare("hours"), input("weather"), input("hours"),
+                 when("weather == \"sunny\" AND hours >= 2", [output("\"Picnic\"")], [output("\"Home\"")])],
+            18: [declare("snack"), declare("total"), set("total", "0"),
+                 count("i", to: "3", [input("snack"), set("total", "total + snack")]), output("total")],
+            19: [declare("word", .string), input("word"),
+                 repeating("word != \"open\"", [output("\"No\""), input("word")]), output("\"Welcome\"")],
+            20: [declare("n"), declare("total"), input("n"), set("total", "0"),
+                 count("i", to: "n", [when("i % 2 == 0", [set("total", "total + i")], [])]), output("total")]
         ]
     }
 }
@@ -70,13 +81,37 @@ struct LevelTests {
         #expect(progress.stars[level.id] == 3)
     }
 
+    private func level(_ id: Int) throws -> Level {
+        try #require(LevelCatalog.levels.first { $0.id == id })
+    }
+
+    @Test(arguments: LevelCatalog.levels.filter { !$0.starter.isEmpty })
+    func starterFailsAsGivenAndSurvivesUndo(level: Level) throws {
+        let model = PlayModel(level: level, progress: try makeProgress())
+        #expect(model.document.nodes == level.starter)
+        #expect(model.document.allBlocks.allSatisfy { level.tools.contains($0.type) })
+        #expect(!model.canUndo)
+        model.runImmediately()
+        #expect(model.phase == .failed)
+        model.edit { $0.nodes = [] }
+        model.undo()
+        model.undo()
+        #expect(model.document.nodes == level.starter)
+    }
+
     @Test func catalogIsInOrder() {
-        #expect(LevelCatalog.levels.map(\.id) == Array(1...LevelCatalog.levels.count))
+        #expect(LevelCatalog.levels.map(\.id).sorted() == Array(1...20))
+        #expect(LevelCatalog.levels.map(\.number) == Array(1...20))
+        #expect(LevelCatalog.levels.map(\.world.rawValue) == LevelCatalog.levels.map(\.world.rawValue).sorted())
+        for (level, next) in zip(LevelCatalog.levels, LevelCatalog.levels.dropFirst()) {
+            #expect(LevelCatalog.next(after: level) == next)
+        }
+        #expect(LevelCatalog.levels.last.flatMap(LevelCatalog.next) == nil)
         #expect(LevelCatalog.levels.allSatisfy { !$0.hints.isEmpty && !$0.cases.isEmpty })
     }
 
     @Test func fixedAnswerFailsHiddenCases() throws {
-        let model = PlayModel(level: LevelCatalog.levels[4], progress: try makeProgress())
+        let model = PlayModel(level: try level(5), progress: try makeProgress())
         model.edit { $0.nodes = [Solutions.declare("n"), Solutions.input("n"), Solutions.output("8")] }
         model.runImmediately()
         #expect(model.phase == .failed)
@@ -84,7 +119,7 @@ struct LevelTests {
     }
 
     @Test func requiredBlockCannotBeSkipped() throws {
-        let model = PlayModel(level: LevelCatalog.levels[9], progress: try makeProgress())
+        let model = PlayModel(level: try level(10), progress: try makeProgress())
         model.edit { $0.nodes = (1...5).map { Solutions.output(String($0)) } }
         model.runImmediately()
         #expect(model.phase == .failed)
@@ -92,7 +127,7 @@ struct LevelTests {
     }
 
     @Test func wrongOutputStopsTheRobot() throws {
-        let model = PlayModel(level: LevelCatalog.levels[1], progress: try makeProgress())
+        let model = PlayModel(level: try level(2), progress: try makeProgress())
         var events: [WorldEvent] = []
         model.edit { $0.nodes = [Solutions.output("1"), Solutions.output("5")] }
         model.onWorldEvent = { events.append($0) }
@@ -102,7 +137,7 @@ struct LevelTests {
     }
 
     @Test func endlessLoopEndsWithFeedback() throws {
-        let model = PlayModel(level: LevelCatalog.levels[10], progress: try makeProgress())
+        let model = PlayModel(level: try level(11), progress: try makeProgress())
         model.edit { $0.nodes = [Solutions.declare("n"), Solutions.repeating("n == 0", [Solutions.set("n", "0")])] }
         model.runImmediately()
         #expect(model.phase == .failed)
@@ -111,7 +146,7 @@ struct LevelTests {
 
     @Test func undoRedoAndHints() throws {
         let progress = try makeProgress()
-        let model = PlayModel(level: LevelCatalog.levels[0], progress: progress)
+        let model = PlayModel(level: try level(1), progress: progress)
         model.edit { $0.nodes = [Solutions.output("\"Hello\"")] }
         model.undo()
         #expect(model.document.nodes.isEmpty)
@@ -134,5 +169,30 @@ struct LevelTests {
         let reloaded = ProgressStore(defaults: defaults)
         #expect(reloaded.stars == [1: 2])
         #expect(reloaded.isUnlocked(LevelCatalog.levels[1]))
+    }
+
+    @Test func savedProgressFromFirstVersionIsKept() throws {
+        for solved in 1...13 {
+            let name = "test-\(UUID().uuidString)"
+            let defaults = try #require(UserDefaults(suiteName: name))
+            defer { defaults.removePersistentDomain(forName: name) }
+            defaults.set((1...solved).map { "\($0):2" }.joined(separator: ","), forKey: "levelStars")
+            _ = ProgressStore(defaults: defaults)
+            let progress = ProgressStore(defaults: defaults)
+            #expect(progress.stars == Dictionary(uniqueKeysWithValues: (1...solved).map { ($0, 2) }))
+            for id in 1...min(solved + 1, 13) {
+                #expect(progress.isUnlocked(try level(id)), "level \(id) after \(solved)")
+            }
+            #expect(progress.isUnlocked(try #require(progress.currentLevel)))
+            #expect(progress.hasFinishedGame == (solved == 13))
+        }
+    }
+
+    @Test func newPlayerCannotSkipNewLevels() throws {
+        let progress = try makeProgress()
+        progress.record(stars: 3, for: try level(1))
+        progress.record(stars: 3, for: try level(2))
+        #expect(progress.isUnlocked(try level(14)))
+        #expect(!progress.isUnlocked(try level(3)))
     }
 }

@@ -4,6 +4,7 @@ struct TestCase: Hashable, Sendable {
 }
 
 struct Level: Identifiable, Hashable, Sendable {
+    /// Saved stars use this, so it never changes. The order comes from `LevelCatalog.levels`.
     let id: Int
     let world: World
     let title: String
@@ -15,6 +16,8 @@ struct Level: Identifiable, Hashable, Sendable {
     let tools: [BlockType]
     /// Blocks the solution must use, so the idea of the level cannot be skipped.
     var required: [BlockType] = []
+    /// A flowchart to fix or finish. Empty when the player starts from nothing.
+    var starter: [FlowNode] = []
     /// The first case is played on screen. The others make sure the algorithm works for any input.
     let cases: [TestCase]
 }
