@@ -152,6 +152,11 @@ struct WorldTheme {
     let darkGrass: UInt32
     let soil: UInt32
     let darkSoil: UInt32
+    let farHill: UInt32
+    let nearHill: UInt32
+    /// Dark enough for white text on top.
+    let accent: UInt32
+    let isNight: Bool
 
     init(_ world: World) {
         (sky, grass, darkGrass, soil, darkSoil) = switch world {
@@ -161,6 +166,14 @@ struct WorldTheme {
         case .loops: (0x86DCF0, 0x25B59A, 0x14806E, 0xE6CC8C, 0xC4A562)
         case .final: (0x5B52A0, 0x4FA86A, 0x2F7549, 0x6A6280, 0x4A4460)
         }
+        (farHill, nearHill, accent) = switch world {
+        case .basics: (0xA8E0C0, 0x7FCF8E, 0x1F7A36)
+        case .variables: (0x76CBB8, 0x4FB596, 0x0F6B52)
+        case .decisions: (0xF2BC78, 0xDFA055, 0x9C4A0B)
+        case .loops: (0x5FBFD6, 0x3AA7BC, 0x0B6375)
+        case .final: (0x6E64AE, 0x49408A, 0x4A3F94)
+        }
+        isNight = world == .final
     }
 }
 

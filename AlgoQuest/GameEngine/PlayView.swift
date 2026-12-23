@@ -85,23 +85,23 @@ struct PlayView: View {
     private var teacher: some View {
         HStack(alignment: .top, spacing: 12) {
             RobotFace(mood: mood, size: verticalSize == .compact ? 52 : 84)
-            VStack(alignment: .leading, spacing: 6) {
+                .reacting(to: model.speech, mood: mood)
+            VStack(alignment: .leading, spacing: 8) {
                 // On a phone, feedback goes first so a long question cannot push it out of sight.
                 if feedbackFirst { speechText }
                 Text(model.level.question)
-                    .font(verticalSize == .compact ? .subheadline.bold() : .title3.bold())
+                    .font(.system(verticalSize == .compact ? .subheadline : .title2, design: .rounded, weight: .heavy))
                     .accessibilityIdentifier("question")
                 if !model.inputs.isEmpty {
                     Label("Input: \(model.inputs.joined(separator: ", "))", systemImage: "tray.and.arrow.down.fill")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .font(.system(.subheadline, design: .monospaced, weight: .bold))
                 }
                 if !feedbackFirst { speechText }
             }
             .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
         }
-        .padding(12)
+        .padding(verticalSize == .compact ? 8 : 12)
         .pixelPanel()
     }
 
@@ -111,7 +111,8 @@ struct PlayView: View {
 
     private var speechText: some View {
         Text(model.speech)
-            .font(verticalSize == .compact ? .footnote : .body)
+            .font(.system(verticalSize == .compact ? .footnote : .body, design: .rounded))
+            .foregroundStyle(feedbackFirst || model.speech != model.level.lesson ? .primary : .secondary)
             .accessibilityIdentifier("speech")
     }
 
@@ -134,7 +135,8 @@ struct PlayView: View {
             .lineLimit(1)
             .padding(.horizontal, 10)
             .padding(.vertical, 5)
-            .background(.thinMaterial, in: Capsule())
+            .foregroundStyle(Color(hex: 0x7CFFB2))
+            .background(Color(hex: PixelArt.ink), in: PixelBox(step: 2))
             .padding(8)
     }
 
@@ -182,16 +184,20 @@ struct PlayView: View {
                 VStack(spacing: 14) {
                     RobotFace(mood: .happy, size: 72)
                     Text("Great job!").font(.system(.title, design: .monospaced, weight: .heavy))
-                    StarsView(count: stars, font: .largeTitle)
+                    StarsView(count: stars, font: .largeTitle, popDelay: 1.4)
                     HStack {
                         Button("Map") { path = [.map] }
                             .buttonStyle(PixelButtonStyle(fill: Color(.systemGray5), text: .primary))
-                        Button(LevelCatalog.next(after: model.level) == nil ? "Finish" : "Next level") { goOn() }
-                            .buttonStyle(PixelButtonStyle())
+                        Button { goOn() } label: {
+                            Text(LevelCatalog.next(after: model.level) == nil ? "Finish" : "Next level")
+                                .frame(minWidth: 170, minHeight: 34)
+                        }
+                        .buttonStyle(PixelButtonStyle(fill: Color(hex: 0xC2410C)))
                     }
                 }
                 .padding(28)
                 .pixelPanel(Color(.systemBackground))
+                Confetti(delay: 1.2).ignoresSafeArea()
             }
             // Let the robot reach the door first.
             .transition(.opacity.animation(.easeIn.delay(1.2)))

@@ -10,6 +10,9 @@ final class PlatformScene: SKScene {
     private var hasWon = false
 
     private let scenery = SKNode()
+    /// Distant hills, which slide as the robot moves.
+    private let farLayer = SKNode()
+    private let nearLayer = SKNode()
     /// The origin is between the feet.
     private let robot = SKNode()
     private let robotSprite = SKSpriteNode()
@@ -52,7 +55,7 @@ final class PlatformScene: SKScene {
         case .collectCoin(let index):
             collect(index)
         case .fail:
-            say("?")
+            say("Try again!")
             showRobot(.puzzled)
             robot.run(.sequence([
                 .rotate(toAngle: 0.2, duration: 0.1), .rotate(toAngle: -0.2, duration: 0.15),
@@ -82,11 +85,13 @@ final class PlatformScene: SKScene {
         let theme = WorldTheme(world)
         backgroundColor = UIColor(Color(hex: theme.sky))
         scenery.removeAllChildren()
+        buildSky(theme)
         bubble?.removeFromParent()
         coins = []
 
         for (x, y, scale) in [(0.15, 0.84, 0.5), (0.45, 0.92, 0.35), (0.74, 0.82, 0.45)] {
             add(PixelArt.cloud, height: unit * scale, at: CGPoint(x: size.width * x, y: size.height * y))
+                .alpha = theme.isNight ? 0.35 : 0.9
         }
         for (x, scale) in [(0.13, 0.4), (0.5, 0.5), (0.85, 0.35)] {
             add(PixelArt.bush(theme), height: unit * scale, at: CGPoint(x: size.width * x, y: ground))
@@ -114,13 +119,10 @@ final class PlatformScene: SKScene {
             }
             let coin = add(PixelArt.coin[0], height: unit * 0.42, at: CGPoint(x: point.x, y: point.y + unit * 0.25))
             coin.isHidden = index < collected
-            if !reduceMotion {
-                let frames = PixelArt.coin.map(Self.texture)
-                coin.run(.repeatForever(.animate(with: [frames[0], frames[0], frames[1], frames[2], frames[1]], timePerFrame: 0.14)))
-            }
             coins.append(coin)
         }
 
+        highlightNextCoin()
         door = add(PixelArt.door(isOpen: hasWon), height: unit * 1.45, at: doorPosition)
 
         robot.removeAllActions()
@@ -128,6 +130,35 @@ final class PlatformScene: SKScene {
         robotSprite.size = CGSize(width: unit * 0.75 * 1.1, height: unit * 1.1)
         showRobot(hasWon ? .happy : .calm)
         robot.position = hasWon ? doorPosition : collected == 0 ? startPosition : platformPosition(collected - 1)
+    }
+
+    private func buildSky(_ theme: WorldTheme) {
+        if theme.isNight {
+            for index in 0..<20 {
+                let star = SKSpriteNode(color: UIColor(Color(hex: 0xFFF3B0)), size: CGSize(width: 3, height: 3))
+                star.position = CGPoint(
+                    x: size.width * CGFloat((index * 37) % 101) / 101,
+                    y: size.height * (0.5 + CGFloat((index * 53) % 67) / 140)
+                )
+                scenery.addChild(star)
+            }
+        }
+        for (layer, color, height, phase) in [
+            (farLayer, theme.farHill, size.height * 0.42, 0.6), (nearLayer, theme.nearHill, size.height * 0.26, 3.4)
+        ] {
+            layer.removeAllActions()
+            layer.removeAllChildren()
+            layer.position = .zero
+            // Wider than the scene, so sliding never shows an edge.
+            let rect = CGRect(x: 0, y: 0, width: size.width + 64, height: height)
+            var flip = CGAffineTransform(a: 1, b: 0, c: 0, d: -1, tx: 0, ty: ground + height)
+            guard let path = PixelHills(phase: phase, step: 6).path(in: rect).cgPath.copy(using: &flip) else { continue }
+            let hills = SKShapeNode(path: path)
+            hills.fillColor = UIColor(Color(hex: color))
+            hills.lineWidth = 0
+            layer.addChild(hills)
+            scenery.addChild(layer)
+        }
     }
 
     /// Adds a sprite standing on `point`.
@@ -177,6 +208,10 @@ final class PlatformScene: SKScene {
     private func collect(_ index: Int) {
         guard coins.indices.contains(index) else { return }
         collected = index + 1
+        scrollHills(to: platformPosition(index).x)
+        coins[index].removeAction(forKey: "next")
+        highlightNextCoin()
+        if !reduceMotion { sparkle(at: coins[index].position) }
         robot.run(jumpAndLand(at: platformPosition(index), face: .calm))
         coins[index].run(.sequence([
             .wait(forDuration: reduceMotion ? 0 : 0.3),
@@ -187,11 +222,14 @@ final class PlatformScene: SKScene {
     private func celebrate() {
         hasWon = true
         door.texture = Self.texture(PixelArt.door(isOpen: true))
+        scrollHills(to: doorPosition.x)
         let hop = SKAction.sequence([
             .moveBy(x: 0, y: unit * 0.4, duration: 0.15), .moveBy(x: 0, y: -unit * 0.4, duration: 0.15)
         ])
         robot.run(.sequence([jumpAndLand(at: doorPosition, face: .happy), reduceMotion ? .wait(forDuration: 0) : .repeat(hop, count: 3)]))
         guard !reduceMotion else { return }
+        door.run(.sequence([.scale(to: 1.2, duration: 0.2), .scale(to: 1, duration: 0.2)]))
+        rainConfetti()
         for index in 0..<10 {
             let star = add(PixelArt.star, height: unit * 0.4, at: CGPoint(x: doorPosition.x, y: ground + unit))
             let angle = CGFloat(index) / 10 * 2 * .pi
@@ -199,6 +237,67 @@ final class PlatformScene: SKScene {
                 .group([
                     .moveBy(x: cos(angle) * unit * 2, y: sin(angle) * unit * 1.5 + unit, duration: 0.8),
                     .fadeOut(withDuration: 0.8)
+                ]),
+                .removeFromParent()
+            ]))
+        }
+    }
+
+    /// Only the coin to get next moves, so the eye goes there.
+    private func highlightNextCoin() {
+        guard !reduceMotion, coins.indices.contains(collected) else { return }
+        let frames = PixelArt.coin.map(Self.texture)
+        coins[collected].run(.repeatForever(.sequence([
+            .animate(with: [frames[1], frames[2], frames[1], frames[0]], timePerFrame: 0.12), .wait(forDuration: 1.6)
+        ])), withKey: "next")
+    }
+
+    private func scrollHills(to x: CGFloat) {
+        guard !reduceMotion, size.width > 0 else { return }
+        let share = x / size.width
+        farLayer.run(.moveTo(x: -share * 24, duration: 0.4))
+        nearLayer.run(.moveTo(x: -share * 56, duration: 0.4))
+    }
+
+    /// A "+1" and four squares where a coin was taken.
+    private func sparkle(at point: CGPoint) {
+        let text = SKLabelNode(text: "+1")
+        text.fontName = "Menlo-Bold"
+        text.fontSize = max(unit * 0.36, 14)
+        text.fontColor = UIColor(Color(hex: PixelArt.ink))
+        text.position = CGPoint(x: point.x, y: point.y + unit * 0.4)
+        text.zPosition = 11
+        text.alpha = 0
+        scenery.addChild(text)
+        text.run(.sequence([
+            .wait(forDuration: 0.3), .fadeIn(withDuration: 0.05),
+            .moveBy(x: 0, y: unit * 0.5, duration: 0.4), .fadeOut(withDuration: 0.15), .removeFromParent()
+        ]))
+        for (x, y) in [(-1.0, 0.0), (1, 0), (0, 1), (0, -1)] {
+            let dot = SKSpriteNode(color: UIColor(Color(hex: 0xFFF3B0)), size: CGSize(width: 5, height: 5))
+            dot.position = CGPoint(x: point.x, y: point.y + unit * 0.2)
+            dot.zPosition = 11
+            dot.alpha = 0
+            scenery.addChild(dot)
+            dot.run(.sequence([
+                .wait(forDuration: 0.3), .fadeIn(withDuration: 0),
+                .group([.moveBy(x: x * unit * 0.6, y: y * unit * 0.6, duration: 0.3), .fadeOut(withDuration: 0.3)]),
+                .removeFromParent()
+            ]))
+        }
+    }
+
+    private func rainConfetti() {
+        let colors: [UInt32] = [0xFFD23F, 0xF0524F, 0x7CFFB2, 0x5AB0FF, 0xF4F4F4]
+        for index in 0..<30 {
+            let piece = SKSpriteNode(color: UIColor(Color(hex: colors[index % 5])), size: CGSize(width: 5, height: 7))
+            piece.position = CGPoint(x: size.width * CGFloat((index * 41) % 97) / 97, y: size.height + CGFloat(index % 6) * 12)
+            piece.zPosition = 12
+            scenery.addChild(piece)
+            piece.run(.sequence([
+                .group([
+                    .moveTo(y: ground, duration: 1.2 + Double(index % 5) * 0.2),
+                    .rotate(byAngle: CGFloat(index % 7), duration: 1.6)
                 ]),
                 .removeFromParent()
             ]))

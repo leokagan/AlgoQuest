@@ -8,11 +8,12 @@ struct BlockShape: View {
     var body: some View {
         ZStack {
             outline.fill(fill)
+                .shadow(color: .black.opacity(0.22), radius: 0, x: 0, y: 3)
             if block.type == .declare { declareLines.stroke(stroke, lineWidth: 1.5).clipped() }
-            outline.stroke(isActive ? Color.accentColor : stroke, lineWidth: isActive ? 4 : 1.5)
+            outline.stroke(isActive ? Color.accentColor : stroke, lineWidth: isActive ? 5 : 2)
             Text(block.label)
-                .font(.system(size: 15, weight: .medium))
-                .foregroundStyle(Color(white: 0.15))
+                .font(.system(size: 15, weight: .semibold, design: .rounded))
+                .foregroundStyle(Color(white: 0.1))
                 .lineLimit(2)
                 .minimumScaleFactor(0.6)
                 .multilineTextAlignment(.center)
@@ -63,12 +64,12 @@ struct BlockShape: View {
 
     private var colors: (fill: UInt32, stroke: UInt32) {
         switch block.type {
-        case .start, .end: (0xEFDFFF, 0x9070A0)
-        case .declare, .assignment: (0xFFFFD8, 0xA0A070)
-        case .read: (0xD0E8FF, 0x7090B0)
-        case .write: (0xD8FFD8, 0x70A070)
-        case .ifBlock: (0xFFD8D8, 0xA07070)
-        case .forLoop, .whileLoop: (0xFFE0B0, 0xA08050)
+        case .start, .end: (0xE4CCFF, 0x6B3FA0)
+        case .declare, .assignment: (0xFFF3A8, 0x8A7400)
+        case .read: (0xC4E1FF, 0x1F5F9E)
+        case .write: (0xCCF4CC, 0x24753A)
+        case .ifBlock: (0xFFCDCD, 0xA8323A)
+        case .forLoop, .whileLoop: (0xFFDCA6, 0x9C5700)
         }
     }
 

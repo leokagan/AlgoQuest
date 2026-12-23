@@ -48,37 +48,99 @@ struct PixelButtonStyle: ButtonStyle {
             .foregroundStyle(text)
             .padding(.horizontal, 22)
             .padding(.vertical, 12)
-            .background(fill, in: PixelBox())
+            .background {
+                ZStack(alignment: .bottom) {
+                    fill
+                    Color.black.opacity(0.22).frame(height: 6)
+                }
+                .clipShape(PixelBox())
+            }
             .overlay { PixelBox().strokeBorder(Color(hex: PixelArt.ink), lineWidth: 3) }
+            .background {
+                PixelBox().fill(Color.black.opacity(0.3)).offset(y: configuration.isPressed ? 1 : 4)
+            }
             .offset(y: configuration.isPressed ? 3 : 0)
             .contentShape(Rectangle())
     }
 }
 
-/// Sky, clouds and ground behind the menu and the ending.
+/// Sky, hills, clouds and ground behind the menu and the ending.
 struct PixelBackdrop: View {
     var world: World = .basics
 
     var body: some View {
         let theme = WorldTheme(world)
         GeometryReader { area in
+            let width = area.size.width, height = area.size.height
             ZStack(alignment: .bottomLeading) {
                 Color(hex: theme.sky)
-                PixelImage(image: PixelArt.cloud, height: 48).position(x: area.size.width * 0.16, y: area.size.height * 0.2)
-                PixelImage(image: PixelArt.cloud, height: 36).position(x: area.size.width * 0.84, y: area.size.height * 0.3)
-                PixelImage(image: PixelArt.bush(theme), height: 40).offset(x: area.size.width * 0.08, y: -48)
-                PixelImage(image: PixelArt.bush(theme), height: 30).offset(x: area.size.width * 0.78, y: -48)
-                HStack(spacing: 0) {
-                    ForEach(0..<Int(area.size.width / 48) + 1, id: \.self) { _ in
-                        PixelImage(image: PixelArt.ground(theme), height: 48)
+                if theme.isNight {
+                    ForEach(0..<24, id: \.self) { index in
+                        Rectangle().fill(Color(hex: 0xFFF3B0))
+                            .frame(width: 3, height: 3)
+                            .position(x: width * CGFloat((index * 37) % 101) / 101, y: height * CGFloat((index * 53) % 67) / 110)
                     }
                 }
-                .fixedSize()
+                Group {
+                    PixelImage(image: PixelArt.cloud, height: 44).position(x: width * 0.14, y: height * 0.2)
+                    PixelImage(image: PixelArt.cloud, height: 32).position(x: width * 0.84, y: height * 0.28)
+                }
+                .opacity(theme.isNight ? 0.35 : 0.9)
+                .drifting(by: 12, duration: 14)
+                PixelHills(phase: 0.6).fill(Color(hex: theme.farHill)).frame(height: height * 0.34).padding(.bottom, 40)
+                PixelHills(phase: 3.4).fill(Color(hex: theme.nearHill)).frame(height: height * 0.2).padding(.bottom, 40)
+                PixelGround(world: world, height: 48)
             }
-            .frame(width: area.size.width, height: area.size.height, alignment: .bottomLeading)
+            .frame(width: width, height: height, alignment: .bottomLeading)
             .clipped()
         }
         .ignoresSafeArea()
         .accessibilityHidden(true)
+    }
+}
+
+/// A row of ground tiles as wide as its space.
+struct PixelGround: View {
+    let world: World
+    let height: CGFloat
+
+    var body: some View {
+        let theme = WorldTheme(world)
+        Color.clear
+            .frame(height: height)
+            .overlay(alignment: .leading) {
+                GeometryReader { area in
+                    HStack(spacing: 0) {
+                        ForEach(0..<Int(area.size.width / height) + 1, id: \.self) { _ in
+                            PixelImage(image: PixelArt.ground(theme), height: height)
+                        }
+                    }
+                    .fixedSize()
+                }
+            }
+            .clipped()
+            .accessibilityHidden(true)
+    }
+}
+
+/// Rolling hills cut into square steps.
+struct PixelHills: Shape {
+    var phase: CGFloat = 0
+    var step: CGFloat = 8
+
+    func path(in rect: CGRect) -> Path {
+        Path { path in
+            path.move(to: CGPoint(x: rect.minX, y: rect.maxY))
+            var x = rect.minX
+            while x < rect.maxX {
+                let wave = 0.62 + 0.38 * sin((x - rect.minX) / 90 + phase)
+                let y = rect.maxY - (rect.height * wave / step).rounded() * step
+                path.addLine(to: CGPoint(x: x, y: y))
+                path.addLine(to: CGPoint(x: min(x + step, rect.maxX), y: y))
+                x += step
+            }
+            path.addLine(to: CGPoint(x: rect.maxX, y: rect.maxY))
+            path.closeSubpath()
+        }
     }
 }
