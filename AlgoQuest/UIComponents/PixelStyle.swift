@@ -104,6 +104,13 @@ struct PixelGround: View {
     let world: World
     let height: CGFloat
 
+    /// Sizes can be zero or not finite for a moment during layout.
+    static func tileCount(width: CGFloat, height: CGFloat) -> Int {
+        let count = width / height
+        guard count.isFinite, count > 0, height > 0 else { return 0 }
+        return Int(min(count, 500)) + 1
+    }
+
     var body: some View {
         let theme = WorldTheme(world)
         Color.clear
@@ -111,7 +118,7 @@ struct PixelGround: View {
             .overlay(alignment: .leading) {
                 GeometryReader { area in
                     HStack(spacing: 0) {
-                        ForEach(0..<Int(area.size.width / height) + 1, id: \.self) { _ in
+                        ForEach(0..<Self.tileCount(width: area.size.width, height: height), id: \.self) { _ in
                             PixelImage(image: PixelArt.ground(theme), height: height)
                         }
                     }
