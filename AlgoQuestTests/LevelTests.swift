@@ -64,6 +64,19 @@ struct LevelTests {
         ProgressStore(defaults: try #require(UserDefaults(suiteName: "test-\(UUID().uuidString)")))
     }
 
+    @Test func runContinuesAfterSteppingThenRestartsAfterStop() throws {
+        let model = PlayModel(level: try level(1), progress: try makeProgress())
+        model.edit { $0.nodes = [Solutions.output("\"Hello\"")] }
+        model.step()
+        model.step()
+        #expect(model.phase == .paused)
+        model.runImmediately()
+        #expect(model.output == ["Hello"])
+        model.stop()
+        model.runImmediately()
+        #expect(model.output == ["Hello"])
+    }
+
     @Test(arguments: LevelCatalog.levels)
     func everyLevelIsSolvable(level: Level) throws {
         let nodes = try #require(Solutions.all[level.id])

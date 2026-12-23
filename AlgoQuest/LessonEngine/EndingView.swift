@@ -5,26 +5,46 @@ struct EndingView: View {
     @Binding var path: [AppRoute]
 
     var body: some View {
-        ScrollView {
-            VStack(spacing: 14) {
-                RobotFace(mood: .happy, size: 100)
-                Text("You did it!").font(.system(.largeTitle, design: .monospaced, weight: .heavy))
-                Text("You opened the Star Castle. You can build real algorithms with variables, decisions and loops!")
-                    .multilineTextAlignment(.center)
-                    .frame(maxWidth: 460)
-                Label("\(progress.stars.values.reduce(0, +)) of \(LevelCatalog.levels.count * 3) stars", systemImage: "star.fill")
-                    .font(.title3.bold())
-                    .foregroundStyle(Color.accentColor)
-                Button("Back to the map") { path = [.map] }
-                    .buttonStyle(PixelButtonStyle())
+        GeometryReader { area in
+            let width = area.size.width, height = area.size.height
+            HStack(spacing: width * 0.03) {
+                HStack(alignment: .bottom, spacing: 12) {
+                    RobotFace(mood: .happy, size: min(height * 0.62, width * 0.25))
+                        .drifting(by: 6, duration: 1, vertical: true)
+                    PixelImage(image: PixelArt.door(isOpen: true), height: min(height * 0.55, width * 0.22))
+                }
+                ScrollView {
+                    message.frame(maxWidth: .infinity, minHeight: height)
+                }
+                .scrollBounceBehavior(.basedOnSize)
             }
-            .padding(24)
-            .pixelPanel(Color(.systemBackground))
-            .padding()
-            .frame(maxWidth: .infinity)
+            .padding(.horizontal, 8)
         }
-        .defaultScrollAnchor(.center)
         .background { PixelBackdrop(world: .final) }
+        .overlay { Confetti().ignoresSafeArea() }
         .navigationBarBackButtonHidden()
+        .toolbar(.hidden, for: .navigationBar)
+    }
+
+    private var message: some View {
+        VStack(spacing: 14) {
+            VStack(spacing: 10) {
+                Text("You did it!").font(.system(.largeTitle, design: .monospaced, weight: .heavy))
+                    .accessibilityAddTraits(.isHeader)
+                Text("You opened the Star Castle. You can build real algorithms with variables, decisions and loops!")
+                    .font(.title3.bold())
+                Label("\(progress.stars.values.reduce(0, +)) of \(LevelCatalog.levels.count * 3) stars", systemImage: "star.fill")
+                    .font(.title2.bold())
+                    .foregroundStyle(Color(hex: 0xFFD23F))
+            }
+            .multilineTextAlignment(.center)
+            .foregroundStyle(.white)
+            .padding(20)
+            .frame(maxWidth: 620)
+            .pixelPanel(Color(hex: 0x2C3E73))
+            Button("Back to the map") { path = [.map] }
+                .buttonStyle(PixelButtonStyle(fill: Color(hex: 0xC2410C)))
+        }
+        .padding(.vertical, 8)
     }
 }

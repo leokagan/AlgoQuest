@@ -9,7 +9,6 @@ struct IntroStage: View {
 
     var body: some View {
         ZStack {
-            ground
             switch act {
             case .hello: hello
             case .runBlocks: runBlocks
@@ -249,13 +248,6 @@ struct IntroStage: View {
     // MARK: Parts
 
     private let rows: [CGFloat] = [35, 80, 125, 170]
-
-    private var ground: some View {
-        HStack(spacing: 0) {
-            ForEach(0..<15, id: \.self) { _ in PixelImage(image: PixelArt.ground(WorldTheme(world)), height: 30) }
-        }
-        .position(x: 220, y: 205)
-    }
 
     private func bolt(x: CGFloat, y: CGFloat, face: PixelArt.Face? = nil, walking: Bool = false, size: CGFloat = 64) -> some View {
         // His mouth moves while he talks.

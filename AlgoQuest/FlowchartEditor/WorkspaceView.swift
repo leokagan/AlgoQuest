@@ -47,7 +47,7 @@ struct WorkspaceView: View {
                 .updating($pinch) { value, state, _ in state = value.magnification }
                 .onEnded { zoom = min(max(zoom * $0.magnification, 0.5), 1.6) }
         )
-        .pixelPanel(Color(.systemBackground))
+        .background(Color(.systemBackground))
         .overlay(alignment: .bottomTrailing) { zoomButtons }
         .overlay(alignment: .bottomLeading) { trash }
     }

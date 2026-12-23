@@ -19,17 +19,23 @@ struct UnitIntroView: View {
     }
 
     var body: some View {
-        GeometryReader { area in
-            VStack(spacing: 8) {
-                stage
-                speech.frame(maxHeight: area.size.height * 0.38)
-                    .fixedSize(horizontal: false, vertical: true)
-                footer
+        VStack(spacing: 0) {
+            GameBar(title: world.title, world: world) {
+                Button("Voice", systemImage: isVoiceOn ? "speaker.wave.2.fill" : "speaker.slash.fill") { isVoiceOn.toggle() }
+                Button { finish() } label: { Text("Skip").padding(.horizontal, 8) }
+                    .accessibilityIdentifier("skip-intro")
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            GeometryReader { area in
+                VStack(spacing: 6) {
+                    speech.frame(maxHeight: area.size.height * 0.38)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.horizontal, 6)
+                    footer
+                    stage
+                }
+                .padding(.top, 6)
+            }
         }
-        .padding(.horizontal, 12)
-        .padding(.bottom, 8)
         .contentShape(Rectangle())
         .gesture(DragGesture(minimumDistance: 30).onEnded { value in
             switch IntroPager.swipe(for: value.translation) {
@@ -38,17 +44,9 @@ struct UnitIntroView: View {
             case nil: break
             }
         })
-        .background(Color(.systemGroupedBackground))
+        .background(Color(hex: WorldTheme(world).sky))
         .navigationTitle(world.title)
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItemGroup(placement: .topBarTrailing) {
-                Button("Voice", systemImage: isVoiceOn ? "speaker.wave.2.fill" : "speaker.slash.fill") { isVoiceOn.toggle() }
-                Button("Skip") { finish() }
-                    .fontWeight(.bold)
-                    .accessibilityIdentifier("skip-intro")
-            }
-        }
+        .toolbar(.hidden, for: .navigationBar)
         .task(id: pager.index) {
             speak()
             beat = 0
@@ -76,11 +74,14 @@ struct UnitIntroView: View {
                 }
             }
             .frame(width: size.width, height: size.height)
-            .background(Color(hex: WorldTheme(world).sky))
-            .pixelPanel(.clear)
             .scaleEffect(scale)
-            .position(x: area.size.width / 2, y: area.size.height / 2)
+            .position(x: area.size.width / 2, y: area.size.height - size.height * scale / 2)
+            // The ground spans the whole screen, under the picture.
+            .background(alignment: .bottom) {
+                PixelGround(world: world, height: 30 * scale).ignoresSafeArea(edges: .horizontal)
+            }
         }
+        .ignoresSafeArea(edges: .bottom)
     }
 
     private func dragItem(_ drag: IntroDrag, scale: CGFloat) -> some View {
@@ -127,7 +128,7 @@ struct UnitIntroView: View {
             }
             Label(pager.isLast ? "Swipe to play" : "Swipe to go on", systemImage: "hand.draw.fill")
                 .font(.footnote.bold())
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color(hex: PixelArt.ink))
                 .padding(.leading, 8)
         }
         .accessibilityElement(children: .ignore)

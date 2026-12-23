@@ -5,13 +5,14 @@ struct ToolboxView: View {
     let model: PlayModel
     let session: BlockDragSession
     @Binding var editedBlock: FlowchartBlock?
+    @Environment(\.verticalSizeClass) private var verticalSize
 
     var body: some View {
         ScrollView {
             VStack(spacing: 10) {
                 ForEach(model.level.tools, id: \.self) { type in
                     BlockShape(block: FlowchartBlock(type: type))
-                        .frame(width: 118, height: type == .ifBlock ? 60 : 44)
+                        .frame(width: 118 * zoom, height: (type == .ifBlock ? 60 : 44) * zoom)
                         .padding(4)
                         .opacity(session.isDragging && session.item == .new(type) ? 0.4 : 1)
                         .overlay {
@@ -36,9 +37,12 @@ struct ToolboxView: View {
             .padding(8)
         }
         .scrollBounceBehavior(.basedOnSize)
-        .frame(width: 142)
-        .pixelPanel()
+        .frame(width: 118 * zoom + 24)
+        .frame(maxHeight: .infinity)
+        .background(Color(.secondarySystemGroupedBackground))
     }
+
+    private var zoom: CGFloat { verticalSize == .compact ? 1 : 1.25 }
 
     private func addAtEnd(_ type: BlockType) {
         editedBlock = model.add(type, at: FlowSlot(parent: nil, index: model.document.nodes.count))
