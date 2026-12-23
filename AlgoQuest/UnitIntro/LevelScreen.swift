@@ -16,7 +16,12 @@ struct LevelScreen: View {
 
     var body: some View {
         if showsIntro {
-            UnitIntroView(world: level.world) { withAnimation { showsIntro = false } }
+            UnitIntroView(world: level.world) {
+                if let concept = ConceptMap.byLevel[level.id], ConceptMap.introCovers(concept, in: level.world) {
+                    SeenConcepts().insert(concept)
+                }
+                withAnimation { showsIntro = false }
+            }
                 .transition(.opacity)
         } else {
             PlayView(level: level, progress: progress, path: $path)

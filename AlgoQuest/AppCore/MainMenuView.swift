@@ -31,6 +31,7 @@ struct MainMenuView: View {
             Button("Erase my stars", role: .destructive) {
                 progress.reset()
                 SeenIntros().clear()
+                SeenConcepts().clear()
             }
             Button("Cancel", role: .cancel) {}
         }
