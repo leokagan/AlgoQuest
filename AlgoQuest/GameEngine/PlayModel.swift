@@ -10,6 +10,14 @@ final class PlayModel {
         case won(stars: Int)
     }
 
+    /// Fixed speech, listed here so that it gets a recorded clip.
+    nonisolated static let startLine = "Here I go!"
+    nonisolated static let winLine = "Yes! Your algorithm works!"
+    nonisolated static let emptyLine = "My algorithm is empty! Add a block between Start and End."
+    nonisolated static func missingLine(_ missing: Int) -> String {
+        "I reached End, but \(missing) output\(missing == 1 ? " is" : "s are") missing."
+    }
+
     let level: Level
     private(set) var document: FlowDocument
     private(set) var phase: Phase = .editing
@@ -139,14 +147,14 @@ final class PlayModel {
         guard canEdit else { return false }
         resetRun()
         guard !document.nodes.isEmpty else {
-            fail("My algorithm is empty! Add a block between Start and End.")
+            fail(Self.emptyLine)
             return false
         }
         do {
             interpreter = try Interpreter(
                 graph: document.graph, input: QueuedInputProvider(playedCase.inputs), stepLimit: LevelChecker.stepLimit
             )
-            speech = "Here I go!"
+            speech = Self.startLine
             return true
         } catch {
             fail(with: error)
@@ -187,13 +195,13 @@ final class PlayModel {
     private func finish() {
         let missing = playedCase.outputs.count - output.count
         if missing > 0 {
-            fail("I reached End, but \(missing) output\(missing == 1 ? " is" : "s are") missing.")
+            fail(Self.missingLine(missing))
         } else if let problem = LevelChecker.problem(in: document.graph, for: level) {
             fail(problem)
         } else {
             let stars = max(1, 3 - hintsUsed)
             progress.record(stars: stars, for: level)
-            speech = "Yes! Your algorithm works!"
+            speech = Self.winLine
             phase = .won(stars: stars)
             onWorldEvent?(.win)
         }

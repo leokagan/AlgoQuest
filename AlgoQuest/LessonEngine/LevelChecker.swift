@@ -12,7 +12,7 @@ enum LevelChecker {
     /// Runs every case. Returns `nil` if the level is solved, or the robot's feedback if not.
     static func problem(in graph: AlgorithmGraph, for level: Level) -> String? {
         for type in level.required where !graph.blocks.contains(where: { $0.type == type }) {
-            return "Good result! Now try to solve it with \(type == .assignment ? "an" : "a") \(type.title) block."
+            return requiredLine(type)
         }
         for test in level.cases {
             do {
@@ -21,15 +21,23 @@ enum LevelChecker {
                 )
                 let output = try interpreter.run()
                 guard output.count == test.outputs.count, zip(output, test.outputs).allSatisfy(matches) else {
-                    let inputs = test.inputs.joined(separator: ", ")
-                    let expected = test.outputs.joined(separator: ", ")
-                    return "It works once, but not for the input \(inputs). I expected \(expected)."
+                    return wrongCaseLine(test)
                 }
             } catch {
                 return message(for: error, inputCount: test.inputs.count)
             }
         }
         return nil
+    }
+
+    static func requiredLine(_ type: BlockType) -> String {
+        "Good result! Now try to solve it with \(type == .assignment ? "an" : "a") \(type.title) block."
+    }
+
+    static func wrongCaseLine(_ test: TestCase) -> String {
+        let inputs = test.inputs.joined(separator: ", ")
+        let expected = test.outputs.joined(separator: ", ")
+        return "It works once, but not for the input \(inputs). I expected \(expected)."
     }
 
     static func message(for error: Error, inputCount count: Int) -> String {
